@@ -22,16 +22,16 @@ export const productTourSteps: ProductTourStep[] = [
   {
     title: "Manuel Besin Ekleme",
     titleEn: "Manual Food Logging",
-    text: "Yediklerini kaydetmek için buradaki + butonuna bas. Binlerce gıdadan ara, gramaj veya porsiyonunu gir; kalori ve makroların (protein, karb, yağ) anında hesaplansın.",
-    textEn: "Click + to log what you ate. Search through thousands of foods, enter grams or portions, and calories and macros (protein, carbs, fat) will be calculated instantly.",
+    text: "Yediklerini kaydetmek için buradaki + butonuna bas. Binlerce gıdadan ara, gramaj veya porsiyonunu gir; kalori ve makroların (protein, karb, yağ) anında hesaplansın. Paketli ürünlerde besin etiketinin fotoğrafını çekip değerleri otomatik okutabilirsin.",
+    textEn: "Click + to log what you ate. Search through thousands of foods, enter grams or portions, and calories and macros (protein, carbs, fat) will be calculated instantly. For packaged food, snap the nutrition label to read its values automatically.",
     target: "health-add-meal",
     mode: "overview"
   },
   {
     title: "Fotoğrafla AI Besin Analizi",
     titleEn: "AI Photo Food Analysis",
-    text: "Tabağındaki yemeği veya paketli ürünün besin tablosunu kameranla çek ya da galeriden yükle. Yapay zeka fotoğrafı saniyeler içinde analiz edip öğününü otomatik doldurur.",
-    textEn: "Take a photo of your plate or packaged food label, or upload from your gallery. AI analyzes your food in seconds and logs it automatically.",
+    text: "Tabağındaki yemeğin fotoğrafını kameranla çek ya da galeriden seç. Yapay zeka yiyecekleri ayırıp gramajları tahmin eder ve öğününü otomatik doldurur.",
+    textEn: "Take a photo of your plate or pick one from your gallery. AI separates the foods, estimates portions and fills in your meal automatically.",
     target: "health-ai-meal",
     mode: "overview"
   },
@@ -46,8 +46,8 @@ export const productTourSteps: ProductTourStep[] = [
   {
     title: "Hızlı Ekle Menüsü (+)",
     titleEn: "Quick Add Menu (+)",
-    text: "Ekranın altındaki bu + butonundan sayfadan ayrılmadan dilediğin an hızlıca öğün, egzersiz, gelir veya gider ekleyebilirsin.",
-    textEn: "Quickly add meals, workouts, income, or expenses anytime without leaving the page using this floating button.",
+    text: "Ekranın sağ altındaki bu + butonundan, sayfadan ayrılmadan öğün, fotoğrafla öğün, egzersiz, gelir/gider, para transferi ve taksitli alışveriş ekleyebilirsin.",
+    textEn: "From this + button at the bottom right, add meals, photo meals, workouts, income/expenses, transfers and installment purchases without leaving the page.",
     target: "quick-add",
     mode: "overview"
   },
@@ -59,13 +59,21 @@ export const productTourSteps: ProductTourStep[] = [
     target: "voice-assistant",
     mode: "overview"
   },
+  {
+    title: "Günlük Rutinler",
+    titleEn: "Daily Routines",
+    text: "Her gün yapmak istediğin alışkanlıkları (vitamin, 2.5L su, kitap okuma...) buraya ekle ve gün içinde tik at. Rutinlerin her gün sıfırlanır, kaç tanesini tamamladığını buradan takip edersin.",
+    textEn: "Add habits you want to do every day (vitamins, 2.5L water, reading...) and tick them off. They reset daily, so you always see how many you completed today.",
+    target: "habits-tracker",
+    mode: "overview"
+  },
 
   // ── 2. BESLENME & SAĞLIK SAYFASI ──
   {
     title: "Beslenme & Sağlık Takibi",
     titleEn: "Nutrition & Health Tracking",
-    text: "Sağlık bölümünde günlük kalori bütçeni, su takibini, bazal metabolizmanı (BMR) ve geçmiş günlerin beslenme kayıtlarını yönetebilirsin.",
-    textEn: "Manage your daily calorie budget, water intake, basal metabolic rate (BMR), and past logs in the Health section.",
+    text: "Sağlık bölümünde günlük kalori bütçeni, bazal metabolizmanı (BMR), öğünlerini ve geçmiş günlerin beslenme kayıtlarını yönetebilirsin. Üstteki oklarla günler arasında gezinebilirsin.",
+    textEn: "Manage your daily calorie budget, basal metabolic rate (BMR), meals and past days' logs in the Health section. Use the arrows at the top to move between days.",
     target: "nav-health",
     mode: "health"
   },
@@ -75,6 +83,14 @@ export const productTourSteps: ProductTourStep[] = [
     text: "Günlük veya tarih aralıklı beslenme karneni resmi PDF raporu olarak indirebilir; yanındaki butonla Instagram hikaye formatında estetik bir özet görseli alabilirsin.",
     textEn: "Download comprehensive PDF nutrition reports or export an aesthetic summary image ready for Instagram stories.",
     target: "health-pdf-btn",
+    mode: "health"
+  },
+  {
+    title: "Uyku, Kilo & Egzersiz",
+    titleEn: "Sleep, Weight & Exercise",
+    text: "Uyku süreni ve güncel kilonu bu kartlardan gir; kilo geçmişin grafikte birikir. Egzersiz bölümünden yaptığın sporları ekleyince yakılan kalori günlük bütçene yansır.",
+    textEn: "Log your sleep and current weight from these cards; your weight history builds up on a chart. Add workouts in the exercise section and burned calories flow into your daily budget.",
+    target: "health-sleep-weight",
     mode: "health"
   },
   {
@@ -93,6 +109,30 @@ export const productTourSteps: ProductTourStep[] = [
     text: "Banka hesaplarını, nakit cüzdanlarını, kredi kartlarını, kategorilerini, borç/alacaklarını ve yinelenen aboneliklerini buradan yönet.",
     textEn: "Manage your bank accounts, cash wallets, credit cards, categories, debts, and recurring subscriptions from here.",
     target: "nav-finance",
+    mode: "finance"
+  },
+  {
+    title: "Hesaplar, Transfer & Kart Borcu",
+    titleEn: "Accounts, Transfers & Card Debt",
+    text: "Hesaplar'dan banka, nakit ve kredi kartlarını ekle. Bir hesabın bakiyesini veya kart borcunu güncellediğinde, aradaki farkı tek tıkla gider ya da gelir olarak kaydedebilirsin; tek tek harcama girmene gerek kalmaz. Para Transferi ile hesaplar arası aktarım yapar, kart ekranından borcunu bir hesaptan ödersin. Abonelikler ise çekim gününde otomatik düşülür.",
+    textEn: "Add bank, cash and credit card accounts under Accounts. When you update a balance or card debt, record the difference as an expense or income in one tap instead of entering each purchase. Move money between accounts with Transfer, and pay card debt from an account on the card screen. Subscriptions are charged automatically on their billing day.",
+    target: "finance-manage",
+    mode: "finance"
+  },
+  {
+    title: "Taksitli Alışveriş",
+    titleEn: "Installment Purchases",
+    text: "Taksitli bir alışveriş yaptığında toplam tutarı, taksit sayısını ve kartı gir. Örneğin 1.200 TL / 4 taksit dersen her ay çekim gününde karttan 300 TL otomatik düşülür; kaç taksit kaldığını buradan görürsün.",
+    textEn: "When you buy in installments, enter the total, the number of installments and the card. For example 1,200 in 4 installments charges 300 to the card automatically each month; see how many are left here.",
+    target: "finance-installments",
+    mode: "finance"
+  },
+  {
+    title: "Borç & Alacak Takibi",
+    titleEn: "Debts & Receivables",
+    text: "Birine borç verdiğinde veya aldığında kaydet ve paranın hangi hesaptan çıktığını ya da hangi hesaba geldiğini seç; bakiye otomatik güncellenir. Arkadaşın parça parça ödedikçe 'Ödeme al' ile ödemeyi ve geldiği hesabı gir, kalan borç düşer.",
+    textEn: "Record money you lend or borrow and pick the account it left or arrived in; the balance updates automatically. When a friend pays back in parts, use 'Record a repayment' with the receiving account and the remaining amount goes down.",
+    target: "finance-debts",
     mode: "finance"
   },
   {
@@ -170,7 +210,15 @@ export const productTourSteps: ProductTourStep[] = [
     mode: "stocks-analysis"
   },
 
-  // ── 5. PROFİL & AYARLAR ──
+  // ── 5. ŞİRKET, PROFİL & AYARLAR ──
+  {
+    title: "Şirketlerim",
+    titleEn: "My Companies",
+    text: "Bu simgeden şirket çalışma alanına geçersin. Şirketini oluştur, şirket hesaplarını ve gelir-gider kayıtlarını kişisel cüzdanından ayrı tut; e-postayla yönetici davet edip finansı birlikte yönet.",
+    textEn: "Open the company workspace from this icon. Create your company, keep its accounts and income/expense records separate from your personal wallet, and invite admins by email to manage finances together.",
+    target: "company",
+    mode: "overview"
+  },
   {
     title: "Profil & Kişisel Ayarlar",
     titleEn: "Profile & Personal Settings",

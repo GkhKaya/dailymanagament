@@ -316,6 +316,7 @@ export function HealthSection({ data, isOverview = true, currentDate, onPrevDay,
         {!isOverview && (
           <>
             <div 
+              data-tour="health-sleep-weight"
               onClick={() => onOpenSheet && onOpenSheet('addSleep')}
               className="glass-card p-2 md:p-[var(--space-3)] flex flex-col justify-start overflow-hidden h-full cursor-pointer hover:bg-white/5 transition-all"
               title={isEn ? "Add or edit sleep data" : "Uyku verisi ekle veya düzenle"}

@@ -124,7 +124,7 @@ export function FinanceSection({ data, isOverview = true, onOpenSheet, onShowAna
           </div>
 
           {/* Management Buttons */}
-          <div className="grid w-full grid-cols-2 gap-2">
+          <div data-tour="finance-manage" className="grid w-full grid-cols-2 gap-2">
             <button onClick={() => onOpenSheet && onOpenSheet('manageAccounts')} className="glass-card min-h-11 px-3 py-2 flex items-center justify-between gap-2 hover:bg-white/5 transition-colors text-xs sm:text-sm font-medium text-white">
               {isEn ? "Accounts" : "Hesaplar"} <Wallet size={16} className="text-[var(--on-surface-variant)]" />
             </button>
@@ -134,13 +134,13 @@ export function FinanceSection({ data, isOverview = true, onOpenSheet, onShowAna
             <button onClick={() => onOpenSheet && onOpenSheet('categories')} className="glass-card min-h-11 px-3 py-2 flex items-center justify-between gap-2 hover:bg-white/5 transition-colors text-xs sm:text-sm font-medium text-white">
               {isEn ? "Categories" : "Kategoriler"} <Tag size={16} className="text-[var(--on-surface-variant)]" />
             </button>
-            <button onClick={() => onOpenSheet && onOpenSheet('debts')} className="glass-card min-h-11 px-3 py-2 flex items-center justify-between gap-2 hover:bg-white/5 transition-colors text-xs sm:text-sm font-medium text-white">
+            <button data-tour="finance-debts" onClick={() => onOpenSheet && onOpenSheet('debts')} className="glass-card min-h-11 px-3 py-2 flex items-center justify-between gap-2 hover:bg-white/5 transition-colors text-xs sm:text-sm font-medium text-white">
               {isEn ? "Debts" : "Borçlar"} <CreditCard size={16} className="text-[var(--on-surface-variant)]" />
             </button>
             <button onClick={() => onOpenSheet && onOpenSheet('subscriptions')} className="glass-card min-h-11 px-3 py-2 flex items-center justify-between gap-2 hover:bg-white/5 transition-colors text-xs sm:text-sm font-medium text-white">
               {isEn ? "Subscriptions" : "Abonelikler"} <Repeat size={16} className="text-[var(--on-surface-variant)]" />
             </button>
-            <button onClick={() => onOpenSheet && onOpenSheet('installments')} className="glass-card min-h-11 px-3 py-2 flex items-center justify-between gap-2 hover:bg-white/5 transition-colors text-xs sm:text-sm font-medium text-white">
+            <button data-tour="finance-installments" onClick={() => onOpenSheet && onOpenSheet('installments')} className="glass-card min-h-11 px-3 py-2 flex items-center justify-between gap-2 hover:bg-white/5 transition-colors text-xs sm:text-sm font-medium text-white">
               {isEn ? "Installments" : "Taksitler"} <CalendarClock size={16} className="text-[var(--on-surface-variant)]" />
             </button>
           </div>

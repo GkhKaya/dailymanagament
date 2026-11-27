@@ -161,6 +161,7 @@ export function DashboardView() {
             <div className="flex items-center gap-[var(--space-3)]">
               <GoogleTranslateWidget />
               <button
+                data-tour="company"
                 onClick={() => router.push('/company')}
                 aria-label={isEn ? "My companies" : "Şirketlerim"}
                 className="min-h-11 min-w-11 rounded bg-[var(--outline)] flex items-center justify-center hover:bg-[var(--primary)] hover:text-white transition-colors"
