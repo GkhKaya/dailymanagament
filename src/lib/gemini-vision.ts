@@ -54,9 +54,15 @@ export const mealPhotoSchema = {
             type: Type.STRING,
             enum: ['gram', 'adet', 'kase', 'bardak', 'tabak', 'dilim', 'yemek kaşığı'] 
           },
-          description: { type: Type.STRING }
+          description: { type: Type.STRING },
+          estimated_total_grams: { type: Type.NUMBER, minimum: 0 },
+          estimated_calories: { type: Type.NUMBER, minimum: 0 },
+          estimated_protein_g: { type: Type.NUMBER, minimum: 0 },
+          estimated_carbs_g: { type: Type.NUMBER, minimum: 0 },
+          estimated_fat_g: { type: Type.NUMBER, minimum: 0 },
+          estimated_sugar_g: { type: Type.NUMBER, minimum: 0 }
         },
-        required: ['food_name_tr', 'food_name_en', 'estimated_amount', 'unit_type', 'description']
+        required: ['food_name_tr', 'food_name_en', 'estimated_amount', 'unit_type', 'description', 'estimated_total_grams', 'estimated_calories', 'estimated_protein_g', 'estimated_carbs_g', 'estimated_fat_g', 'estimated_sugar_g']
       }
     }
   },
@@ -71,5 +77,8 @@ Her bileşen için:
 - Türk mutfağı yemeklerini doğru Türkçe isimleriyle adlandır (örn: "Izgara Tavuk Göğsü", "Bulgur Pilavı", "Çoban Salata", "Süzme Mercimek Çorbası", "Tam Buğday Ekmeği").
 - Birim türünü şu seçeneklerden biri seç: 'gram', 'adet', 'kase', 'bardak', 'tabak', 'dilim', 'yemek kaşığı'.
 - Gramajlı gıdalarda tercihen 'gram' olarak tahmini pişmiş ağırlığı yaz.
-- İçecek, sos veya garnitürler varsa onları da ayrı birer bileşen olarak ekle.`;
+- İçecek, sos veya garnitürler varsa onları da ayrı birer bileşen olarak ekle.
+- Sayılabilen yiyeceklerde (dolma, sarma, köfte, yumurta, börek dilimi, meyve vb.) 'adet' birimini kullan ve estimated_amount'a ADET SAYISINI yaz; asla adet sayısını gram olarak yazma.
+- Her bileşen için estimated_total_grams alanına porsiyonun TOPLAM tahmini ağırlığını gram olarak yaz (örn. 2 adet biber dolması ≈ 360).
+- Her bileşen için estimated_calories, estimated_protein_g, estimated_carbs_g, estimated_fat_g, estimated_sugar_g alanlarına porsiyonun TAMAMI için besin değeri tahminini yaz.`;
 

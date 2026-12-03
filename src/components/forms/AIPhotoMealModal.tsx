@@ -269,7 +269,7 @@ export function AIPhotoMealModal({
             <div className="flex items-center justify-between">
               <label className="text-[11px] font-bold text-emerald-400 uppercase tracking-wider flex items-center gap-1.5">
                 <Sparkles size={13} />
-                <span>{isEn ? 'SPECIAL NOTE / DIRECTIVE FOR AI (OPTIONAL)' : 'AI İÇİN ÖZEL NOT / DİREKTİF (OPSİYONEL)'}</span>
+                <span>{isEn ? 'DESCRIBE WHAT YOU ATE (OPTIONAL)' : 'NE YEDİĞİNİ YAZ (OPSİYONEL)'}</span>
               </label>
               {userDirective && (
                 <button
@@ -282,15 +282,21 @@ export function AIPhotoMealModal({
               )}
             </div>
             
-            <input
-              type="text"
+            <textarea
               value={userDirective}
               onChange={(e) => setUserDirective(e.target.value)}
-              placeholder={isEn 
-                ? "e.g. Home cooked (slightly higher fat), diet/low fat, restaurant style..." 
-                : "Örn: Anne yemeği (yağı bir tık fazla hesaplasın), ev usulü, diyet/az yağlı, restoran yemeği..."}
-              className="w-full bg-black/40 border border-white/10 rounded-xl px-3 py-2.5 text-xs text-white placeholder:text-white/30 focus:outline-none focus:border-emerald-500 transition-all"
+              rows={3}
+              maxLength={1000}
+              placeholder={isEn
+                ? "e.g. 2 stuffed peppers, 1 bowl of yogurt, 2 slices of bread. Home cooked."
+                : "Örn: 2 adet biber dolması, 1 kase yoğurt, 2 dilim ekmek. Anne yemeği."}
+              className="w-full resize-y bg-black/40 border border-white/10 rounded-xl px-3 py-2.5 text-sm leading-6 text-white placeholder:text-white/30 focus:outline-none focus:border-emerald-500 transition-all"
             />
+            <p className="text-[11px] leading-5 text-white/50">
+              {isEn
+                ? 'Names and amounts you write here win over the photo (2 pieces stays 2 pieces). Write it before choosing the photo, or tap re-analyze after editing.'
+                : 'Buraya yazdığın yemek adları ve miktarlar fotoğrafın önüne geçer (2 adet, 2 adet kalır). Fotoğrafı seçmeden önce yaz ya da değiştirdikten sonra yeniden analiz et.'}
+            </p>
 
             {/* Quick Presets */}
             <div className="flex flex-wrap gap-1.5 pt-1">
@@ -307,7 +313,10 @@ export function AIPhotoMealModal({
                     key={preset.label}
                     type="button"
                     onClick={() => {
-                      const newDirective = isActive ? '' : preset.text;
+                      // Add or remove only this preset, keeping what the user typed.
+                      const newDirective = isActive
+                        ? userDirective.replace(preset.text, '').replace(/\s*\.\s*\./g, '.').replace(/\s{2,}/g, ' ').trim().replace(/^\.\s*|\s*\.$/g, '')
+                        : [userDirective.trim(), preset.text].filter(Boolean).join('. ');
                       setUserDirective(newDirective);
                       if (imagePreview && !isAnalyzing) {
                         analyzePhoto(imagePreview, newDirective);
