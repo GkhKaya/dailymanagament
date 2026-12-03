@@ -7,6 +7,16 @@ import { FoodCache } from '@/models/FoodCache';
 import { GEMINI_VISION_MODEL, mealPhotoPrompt, mealPhotoSchema } from '@/lib/gemini-vision';
 import { resolvePortion } from '@/lib/photo-meal-units';
 
+export const maxDuration = 60;
+
+/** Gemini returns 503 (overloaded) or 429 (rate limit) in demand spikes; these are worth a quick retry. */
+function isTransientGeminiError(error: unknown): boolean {
+  const msg = error instanceof Error ? error.message : String(error);
+  return /\b(503|429)\b|UNAVAILABLE|RESOURCE_EXHAUSTED|high demand|overloaded/i.test(msg);
+}
+
+const BUSY_MESSAGE = 'Yapay zeka şu an çok yoğun. Birkaç saniye sonra yeniden analiz et.';
+
 type UnitType = 'gram' | 'adet' | 'kase' | 'bardak' | 'tabak' | 'dilim' | 'yemek kaşığı';
 
 interface AIItem {
@@ -117,7 +127,7 @@ export async function POST(request: Request) {
     const ai = new GoogleGenAI({ apiKey });
     
     // Send image to Gemini Vision
-    const response = await ai.models.generateContent({
+    const generate = () => ai.models.generateContent({
       model: GEMINI_VISION_MODEL,
       contents: [
         {
@@ -137,7 +147,23 @@ export async function POST(request: Request) {
       },
     });
 
-    if (!response.text) {
+    let response: Awaited<ReturnType<typeof generate>> | undefined;
+    const retryDelaysMs = [1500, 3500];
+    for (let attempt = 0; ; attempt++) {
+      try {
+        response = await generate();
+        break;
+      } catch (error) {
+        if (!isTransientGeminiError(error)) throw error;
+        if (attempt >= retryDelaysMs.length) {
+          console.error('Analyze Photo: Gemini still busy after retries', error);
+          return NextResponse.json({ error: BUSY_MESSAGE }, { status: 503 });
+        }
+        await new Promise((resolve) => setTimeout(resolve, retryDelaysMs[attempt]));
+      }
+    }
+
+    if (!response?.text) {
       throw new Error('Gemini Vision modelinden yanıt alınamadı.');
     }
 
@@ -272,6 +298,7 @@ export async function POST(request: Request) {
   } catch (error: unknown) {
     const err = error as Error;
     console.error('Analyze Photo Error:', err);
-    return NextResponse.json({ error: err.message || 'Fotoğraf analizi yapılamadı.' }, { status: 500 });
+    const message = isTransientGeminiError(err) ? BUSY_MESSAGE : 'Fotoğraf analizi yapılamadı. Lütfen tekrar dene.';
+    return NextResponse.json({ error: message }, { status: 500 });
   }
 }

@@ -40,6 +40,29 @@ interface AIPhotoMealModalProps {
   initialMealType?: 'breakfast' | 'lunch' | 'dinner' | 'snack';
 }
 
+/** Downscales a photo to at most 1600px on its long side as a JPEG data URL. Also turns HEIC into JPEG. */
+async function shrinkImage(file: File, maxSide = 1600, quality = 0.82): Promise<string> {
+  const url = URL.createObjectURL(file);
+  try {
+    const img = await new Promise<HTMLImageElement>((resolve, reject) => {
+      const el = new Image();
+      el.onload = () => resolve(el);
+      el.onerror = reject;
+      el.src = url;
+    });
+    const scale = Math.min(1, maxSide / Math.max(img.naturalWidth, img.naturalHeight));
+    const canvas = document.createElement('canvas');
+    canvas.width = Math.round(img.naturalWidth * scale);
+    canvas.height = Math.round(img.naturalHeight * scale);
+    const ctx = canvas.getContext('2d');
+    if (!ctx) throw new Error('canvas unavailable');
+    ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+    return canvas.toDataURL('image/jpeg', quality);
+  } finally {
+    URL.revokeObjectURL(url);
+  }
+}
+
 export function AIPhotoMealModal({
   isOpen,
   onClose,
@@ -73,13 +96,16 @@ export function AIPhotoMealModal({
       return;
     }
 
-    const reader = new FileReader();
-    reader.onload = () => {
-      const base64 = reader.result as string;
-      setImagePreview(base64);
-      analyzePhoto(base64, userDirective);
-    };
-    reader.readAsDataURL(file);
+    // Phone photos are several MB; shrink them so the upload stays under the server's body limit.
+    shrinkImage(file)
+      .then((base64) => {
+        setImagePreview(base64);
+        analyzePhoto(base64, userDirective);
+      })
+      .catch(() => {
+        toast.error(isEn ? 'Could not read this photo. Try another one.' : 'Bu fotoğraf okunamadı. Başka bir fotoğraf dene.');
+      });
+    e.target.value = '';
   };
 
   const analyzePhoto = async (base64Image: string, customDirective?: string) => {
@@ -98,7 +124,11 @@ export function AIPhotoMealModal({
         }),
       });
 
-      const data = await res.json();
+      const data = await res.json().catch(() => ({
+        error: res.status === 413
+          ? (isEn ? 'The photo is too large.' : 'Fotoğraf çok büyük.')
+          : (isEn ? 'Analysis service did not respond. Please try again.' : 'Analiz servisi yanıt vermedi. Lütfen tekrar dene.'),
+      }));
       if (!res.ok || !data.success) {
         throw new Error(data.error || (isEn ? 'Failed to analyze photo.' : 'Fotoğraf analiz edilemedi.'));
       }
@@ -115,7 +145,10 @@ export function AIPhotoMealModal({
         ? (isEn ? 'AI analysis updated with your note!' : 'Notunuza göre AI analizi güncellendi!') 
         : (isEn ? 'Food detected with AI!' : 'Yemek AI ile tespit edildi!'));
     } catch (err: any) {
-      toast.error(err.message || (isEn ? 'An error occurred during analysis.' : 'Analiz sırasında hata oluştu.'));
+      const offline = err instanceof TypeError; // fetch network failure ("Load failed", "operation couldn't be completed")
+      toast.error(offline
+        ? (isEn ? 'Connection lost during analysis. Please try again.' : 'Analiz sırasında bağlantı koptu. Lütfen tekrar dene.')
+        : (err.message || (isEn ? 'An error occurred during analysis.' : 'Analiz sırasında hata oluştu.')));
     } finally {
       setIsAnalyzing(false);
     }
