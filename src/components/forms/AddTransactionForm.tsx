@@ -68,10 +68,8 @@ export function AddTransactionForm({
     && !(suggestions.length === 1 && suggestions[0].description === description.trim());
 
   const applySuggestion = (s: TransactionSuggestion) => {
+    // Only the description is taken; amount, category and account stay as the user entered them.
     setDescription(s.description);
-    setAmount(String(s.amount));
-    if (s.category_id && categories.some((c) => c.id === s.category_id && c.type === type)) setCategoryId(s.category_id);
-    if (s.account_id && accounts.some((a) => a.id === s.account_id)) setAccountId(s.account_id);
     setIsDescriptionFocused(false);
   };
 
