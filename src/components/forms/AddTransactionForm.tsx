@@ -146,49 +146,6 @@ export function AddTransactionForm({
       </div>
 
       <div className="flex flex-col gap-4">
-        {/* Açıklama + geçmişten öneriler */}
-        <div className="flex flex-col gap-2 relative">
-          <label className="text-caption text-[var(--on-surface-variant)] uppercase tracking-wider">{t('forms.description')}</label>
-          <input 
-            type="text" 
-            value={description}
-            onChange={(e) => setDescription(e.target.value)}
-            onFocus={() => setIsDescriptionFocused(true)}
-            onBlur={() => setIsDescriptionFocused(false)}
-            autoComplete="off"
-            placeholder={isEn ? "e.g. Bus — past entries appear as you type" : "Örn: Otobüs — yazdıkça geçmiş kayıtların çıkar"}
-            className="w-full bg-[rgba(255,255,255,0.03)] border border-[rgba(255,255,255,0.1)] rounded-xl py-4 px-4 text-body text-white focus:outline-none focus:border-[var(--inverse-primary)] transition-all"
-          />
-          {showSuggestions && (
-            <ul className="absolute left-0 right-0 top-full mt-1 z-20 rounded-xl border border-[rgba(255,255,255,0.1)] bg-[#1A1A24] shadow-2xl overflow-hidden">
-              {suggestions.map((s) => {
-                const cat = categories.find((c) => c.id === s.category_id);
-                return (
-                  <li key={s.description}>
-                    <button
-                      type="button"
-                      onMouseDown={(e) => e.preventDefault()}
-                      onClick={() => applySuggestion(s)}
-                      className="w-full flex items-center gap-3 px-4 py-3 text-left hover:bg-[rgba(255,255,255,0.06)] transition-colors cursor-pointer"
-                    >
-                      <History size={15} className="text-[var(--on-surface-variant)] shrink-0" />
-                      <span className="flex-1 min-w-0">
-                        <span className="block text-body text-white truncate">{s.description}</span>
-                        <span className="block text-[11px] text-[var(--on-surface-variant)] truncate">
-                          {[cat ? localizeCategoryName(cat.name, isEn) : null, formatSuggestionDate(s.lastDate), s.count > 1 ? (isEn ? `${s.count} times` : `${s.count} kez`) : null].filter(Boolean).join(' · ')}
-                        </span>
-                      </span>
-                      <span className={`text-body font-semibold shrink-0 ${type === 'income' ? 'text-[#4ade80]' : 'text-white'}`}>
-                        {currencySym}{s.amount.toLocaleString(isEn ? 'en-US' : 'tr-TR', { maximumFractionDigits: 2 })}
-                      </span>
-                    </button>
-                  </li>
-                );
-              })}
-            </ul>
-          )}
-        </div>
-
         {/* Tutar & Tarih */}
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
           <div className="flex flex-col gap-2 min-w-0">
@@ -326,6 +283,48 @@ export function AddTransactionForm({
           )}
         </div>
 
+        {/* Açıklama + geçmişten öneriler */}
+        <div className="flex flex-col gap-2 relative">
+          <label className="text-caption text-[var(--on-surface-variant)] uppercase tracking-wider">{t('forms.description')}</label>
+          <input 
+            type="text" 
+            value={description}
+            onChange={(e) => setDescription(e.target.value)}
+            onFocus={() => setIsDescriptionFocused(true)}
+            onBlur={() => setIsDescriptionFocused(false)}
+            autoComplete="off"
+            placeholder={isEn ? "e.g. Grocery shopping" : "Örn: Market alışverişi"}
+            className="w-full bg-[rgba(255,255,255,0.03)] border border-[rgba(255,255,255,0.1)] rounded-xl py-4 px-4 text-body text-white focus:outline-none focus:border-[var(--inverse-primary)] transition-all"
+          />
+          {showSuggestions && (
+            <ul className="rounded-xl border border-[rgba(255,255,255,0.1)] bg-[#1A1A24] shadow-2xl overflow-hidden">
+              {suggestions.map((s) => {
+                const cat = categories.find((c) => c.id === s.category_id);
+                return (
+                  <li key={s.description}>
+                    <button
+                      type="button"
+                      onMouseDown={(e) => e.preventDefault()}
+                      onClick={() => applySuggestion(s)}
+                      className="w-full flex items-center gap-3 px-4 py-3 text-left hover:bg-[rgba(255,255,255,0.06)] transition-colors cursor-pointer"
+                    >
+                      <History size={15} className="text-[var(--on-surface-variant)] shrink-0" />
+                      <span className="flex-1 min-w-0">
+                        <span className="block text-body text-white truncate">{s.description}</span>
+                        <span className="block text-[11px] text-[var(--on-surface-variant)] truncate">
+                          {[cat ? localizeCategoryName(cat.name, isEn) : null, formatSuggestionDate(s.lastDate), s.count > 1 ? (isEn ? `${s.count} times` : `${s.count} kez`) : null].filter(Boolean).join(' · ')}
+                        </span>
+                      </span>
+                      <span className={`text-body font-semibold shrink-0 ${type === 'income' ? 'text-[#4ade80]' : 'text-white'}`}>
+                        {currencySym}{s.amount.toLocaleString(isEn ? 'en-US' : 'tr-TR', { maximumFractionDigits: 2 })}
+                      </span>
+                    </button>
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+        </div>
       </div>
 
       <div className="mt-2 flex gap-3">
