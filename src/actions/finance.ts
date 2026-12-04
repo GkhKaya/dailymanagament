@@ -15,6 +15,7 @@ import { revalidatePath } from "next/cache";
 import { applyTransactionEffect, getCreditCardDebt, validateTransfer } from "@/lib/finance-rules";
 import { localizeCategoryName } from "@/lib/category-helpers";
 import { applyDebtPayment, debtFlow, remainingAfterEdit, signedAmount } from "@/lib/debt-rules";
+import { buildSuggestions, type TransactionSuggestion } from "@/lib/transaction-suggestions";
 
 // Helper to check session
 async function getUserId() {
@@ -298,6 +299,29 @@ export async function addTransactionAction(data: { type: any; amount: number; da
     const err = e as Error;
     console.error(err);
     return { success: false, error: err.message };
+  }
+}
+
+/** Past descriptions of the user's income or expenses, used to suggest entries while typing. */
+export async function getTransactionSuggestionsAction(type: 'income' | 'expense'): Promise<TransactionSuggestion[]> {
+  try {
+    await connectDB();
+    const userId = await getUserId();
+    const rows = await Transaction.find(
+      { user_id: userId, type: type === 'income' ? TransactionType.INCOME : TransactionType.EXPENSE, is_deleted: { $ne: true } },
+      { description: 1, amount: 1, date: 1, category_id: 1, account_id: 1 }
+    ).sort({ date: -1 }).limit(500).lean<{ description?: string; amount: mongoose.Types.Decimal128; date: Date; category_id?: mongoose.Types.ObjectId | null; account_id?: mongoose.Types.ObjectId | null }[]>();
+
+    return buildSuggestions(rows.map((r) => ({
+      description: r.description || '',
+      amount: parseFloat(r.amount.toString()),
+      date: new Date(r.date).toISOString(),
+      category_id: r.category_id ? r.category_id.toString() : null,
+      account_id: r.account_id ? r.account_id.toString() : null,
+    })));
+  } catch (e: unknown) {
+    console.error(e);
+    return [];
   }
 }
 

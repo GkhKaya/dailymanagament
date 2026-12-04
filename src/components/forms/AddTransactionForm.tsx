@@ -1,8 +1,8 @@
 "use client";
 
-import React, { useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { t, getCurrencySymbol } from '@/lib/i18n';
-import { Calendar, ArrowRightLeft } from 'lucide-react';
+import { Calendar, ArrowRightLeft, History } from 'lucide-react';
 import { useAddTransactionViewModel } from '@/viewmodels/useAddTransactionViewModel';
 import { useTranslation } from '@/hooks/useTranslation';
 import { LoadingSpinner } from '../ui/LoadingSpinner';
@@ -11,6 +11,8 @@ import { localizeCategoryName } from '@/lib/category-helpers';
 import { getCategoryIcon } from '@/lib/category-icons';
 import { CategoryInfo } from '@/models/DashboardTypes';
 import { TransferAccountsForm } from './TransferAccountsForm';
+import { getTransactionSuggestionsAction } from '@/actions/finance';
+import { rankSuggestions, type TransactionSuggestion } from '@/lib/transaction-suggestions';
 
 export function AddTransactionForm({ 
   onClose,
@@ -44,6 +46,37 @@ export function AddTransactionForm({
   } = useAddTransactionViewModel(onSuccess, currentDate);
 
   const [isCategoryOpen, setIsCategoryOpen] = useState(false);
+
+  // Past entries of the selected type, loaded once per type, for suggestions while typing the description
+  const [pastByType, setPastByType] = useState<Partial<Record<'income' | 'expense', TransactionSuggestion[]>>>({});
+  const [isDescriptionFocused, setIsDescriptionFocused] = useState(false);
+
+  useEffect(() => {
+    if (activeTab === 'transfer' || pastByType[type]) return;
+    let cancelled = false;
+    getTransactionSuggestionsAction(type).then((list) => {
+      if (!cancelled) setPastByType((prev) => ({ ...prev, [type]: list }));
+    });
+    return () => { cancelled = true; };
+  }, [type, activeTab, pastByType]);
+
+  const suggestions = useMemo(
+    () => rankSuggestions(pastByType[type] || [], description, 5),
+    [pastByType, type, description]
+  );
+  const showSuggestions = isDescriptionFocused && suggestions.length > 0
+    && !(suggestions.length === 1 && suggestions[0].description === description.trim());
+
+  const applySuggestion = (s: TransactionSuggestion) => {
+    setDescription(s.description);
+    setAmount(String(s.amount));
+    if (s.category_id && categories.some((c) => c.id === s.category_id && c.type === type)) setCategoryId(s.category_id);
+    if (s.account_id && accounts.some((a) => a.id === s.account_id)) setAccountId(s.account_id);
+    setIsDescriptionFocused(false);
+  };
+
+  const formatSuggestionDate = (iso: string) =>
+    new Date(iso).toLocaleDateString(isEn ? 'en-GB' : 'tr-TR', { day: 'numeric', month: 'short' });
 
   // If user selected Transfer tab, show TransferAccountsForm with tab switcher
   if (activeTab === 'transfer') {
@@ -113,6 +146,49 @@ export function AddTransactionForm({
       </div>
 
       <div className="flex flex-col gap-4">
+        {/* Açıklama + geçmişten öneriler */}
+        <div className="flex flex-col gap-2 relative">
+          <label className="text-caption text-[var(--on-surface-variant)] uppercase tracking-wider">{t('forms.description')}</label>
+          <input 
+            type="text" 
+            value={description}
+            onChange={(e) => setDescription(e.target.value)}
+            onFocus={() => setIsDescriptionFocused(true)}
+            onBlur={() => setIsDescriptionFocused(false)}
+            autoComplete="off"
+            placeholder={isEn ? "e.g. Bus — past entries appear as you type" : "Örn: Otobüs — yazdıkça geçmiş kayıtların çıkar"}
+            className="w-full bg-[rgba(255,255,255,0.03)] border border-[rgba(255,255,255,0.1)] rounded-xl py-4 px-4 text-body text-white focus:outline-none focus:border-[var(--inverse-primary)] transition-all"
+          />
+          {showSuggestions && (
+            <ul className="absolute left-0 right-0 top-full mt-1 z-20 rounded-xl border border-[rgba(255,255,255,0.1)] bg-[#1A1A24] shadow-2xl overflow-hidden">
+              {suggestions.map((s) => {
+                const cat = categories.find((c) => c.id === s.category_id);
+                return (
+                  <li key={s.description}>
+                    <button
+                      type="button"
+                      onMouseDown={(e) => e.preventDefault()}
+                      onClick={() => applySuggestion(s)}
+                      className="w-full flex items-center gap-3 px-4 py-3 text-left hover:bg-[rgba(255,255,255,0.06)] transition-colors cursor-pointer"
+                    >
+                      <History size={15} className="text-[var(--on-surface-variant)] shrink-0" />
+                      <span className="flex-1 min-w-0">
+                        <span className="block text-body text-white truncate">{s.description}</span>
+                        <span className="block text-[11px] text-[var(--on-surface-variant)] truncate">
+                          {[cat ? localizeCategoryName(cat.name, isEn) : null, formatSuggestionDate(s.lastDate), s.count > 1 ? (isEn ? `${s.count} times` : `${s.count} kez`) : null].filter(Boolean).join(' · ')}
+                        </span>
+                      </span>
+                      <span className={`text-body font-semibold shrink-0 ${type === 'income' ? 'text-[#4ade80]' : 'text-white'}`}>
+                        {currencySym}{s.amount.toLocaleString(isEn ? 'en-US' : 'tr-TR', { maximumFractionDigits: 2 })}
+                      </span>
+                    </button>
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+        </div>
+
         {/* Tutar & Tarih */}
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
           <div className="flex flex-col gap-2 min-w-0">
@@ -250,17 +326,6 @@ export function AddTransactionForm({
           )}
         </div>
 
-        {/* Açıklama */}
-        <div className="flex flex-col gap-2">
-          <label className="text-caption text-[var(--on-surface-variant)] uppercase tracking-wider">{t('forms.description')}</label>
-          <input 
-            type="text" 
-            value={description}
-            onChange={(e) => setDescription(e.target.value)}
-            placeholder={isEn ? "e.g. Grocery shopping" : "Örn: Market alışverişi"}
-            className="w-full bg-[rgba(255,255,255,0.03)] border border-[rgba(255,255,255,0.1)] rounded-xl py-4 px-4 text-body text-white focus:outline-none focus:border-[var(--inverse-primary)] transition-all"
-          />
-        </div>
       </div>
 
       <div className="mt-2 flex gap-3">
