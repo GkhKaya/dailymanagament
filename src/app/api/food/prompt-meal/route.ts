@@ -98,7 +98,7 @@ async function queryGemini(contents: string) {
   if (!apiKey) throw new Error('GEMINI_API_KEY tanımlı değil.');
   const ai = new GoogleGenAI({ apiKey });
   const response = await ai.models.generateContent({
-    model: 'gemini-3.1-flash-lite',
+    model: 'gemini-3.5-flash-lite',
     contents,
     config: { responseMimeType: 'application/json', responseSchema, temperature: 0.15 },
   });

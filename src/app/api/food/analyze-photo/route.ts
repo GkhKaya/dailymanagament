@@ -4,7 +4,7 @@ import { headers } from 'next/headers';
 import { GoogleGenAI } from '@google/genai';
 import { connectDB } from '@/lib/db';
 import { FoodCache } from '@/models/FoodCache';
-import { GEMINI_VISION_MODEL, mealPhotoPrompt, mealPhotoSchema } from '@/lib/gemini-vision';
+import { GEMINI_VISION_MODELS, mealPhotoPrompt, mealPhotoSchema } from '@/lib/gemini-vision';
 import { resolvePortion } from '@/lib/photo-meal-units';
 
 export const maxDuration = 60;
@@ -13,6 +13,11 @@ export const maxDuration = 60;
 function isTransientGeminiError(error: unknown): boolean {
   const msg = error instanceof Error ? error.message : String(error);
   return /\b(503|429)\b|UNAVAILABLE|RESOURCE_EXHAUSTED|high demand|overloaded/i.test(msg);
+}
+
+function isModelGoneError(error: unknown): boolean {
+  const msg = error instanceof Error ? error.message : String(error);
+  return /\b404\b|NOT_FOUND|no longer available/i.test(msg);
 }
 
 const BUSY_MESSAGE = 'Yapay zeka şu an çok yoğun. Birkaç saniye sonra yeniden analiz et.';
@@ -127,8 +132,8 @@ export async function POST(request: Request) {
     const ai = new GoogleGenAI({ apiKey });
     
     // Send image to Gemini Vision
-    const generate = () => ai.models.generateContent({
-      model: GEMINI_VISION_MODEL,
+    const generate = (model: string) => ai.models.generateContent({
+      model,
       contents: [
         {
           inlineData: {
@@ -147,20 +152,22 @@ export async function POST(request: Request) {
       },
     });
 
+    // Busy (503/429) or retired (404) models fall through to the next one.
     let response: Awaited<ReturnType<typeof generate>> | undefined;
-    const retryDelaysMs = [1500, 3500];
-    for (let attempt = 0; ; attempt++) {
+    let lastError: unknown;
+    for (const model of GEMINI_VISION_MODELS) {
       try {
-        response = await generate();
+        response = await generate(model);
         break;
       } catch (error) {
-        if (!isTransientGeminiError(error)) throw error;
-        if (attempt >= retryDelaysMs.length) {
-          console.error('Analyze Photo: Gemini still busy after retries', error);
-          return NextResponse.json({ error: BUSY_MESSAGE }, { status: 503 });
-        }
-        await new Promise((resolve) => setTimeout(resolve, retryDelaysMs[attempt]));
+        if (!isTransientGeminiError(error) && !isModelGoneError(error)) throw error;
+        console.warn(`Analyze Photo: ${model} unavailable, trying the next model`);
+        lastError = error;
       }
+    }
+    if (!response) {
+      console.error('Analyze Photo: every Gemini model was busy', lastError);
+      return NextResponse.json({ error: BUSY_MESSAGE }, { status: 503 });
     }
 
     if (!response?.text) {

@@ -103,7 +103,7 @@ async function parseVoiceCommand(text: string) {
   const ai = new GoogleGenAI({ apiKey });
 
   const primaryModel = 'gemini-3.6-flash';
-  const fallbackModel = 'gemini-3.1-flash-lite';
+  const fallbackModel = 'gemini-3.5-flash-lite';
 
   const generateWithModel = async (model: string) => {
     const response = await ai.models.generateContent({

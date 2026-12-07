@@ -1,6 +1,11 @@
 import { Type } from '@google/genai';
 
-export const GEMINI_VISION_MODEL = 'gemini-3.1-flash-lite';
+/**
+ * Tried in order. gemini-3.1-flash-lite answered 503 (high demand) on almost every call in Dec 2026,
+ * so the newer lite model goes first and the others are fallbacks.
+ */
+export const GEMINI_VISION_MODELS = ['gemini-3.5-flash-lite', 'gemini-3.1-flash-lite', 'gemini-3.5-flash'] as const;
+export const GEMINI_VISION_MODEL = GEMINI_VISION_MODELS[0];
 
 export const nutritionVisionSchema = {
   type: Type.OBJECT,

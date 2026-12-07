@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { GEMINI_VISION_MODEL, nutritionVisionSchema } from '../src/lib/gemini-vision.ts';
 
 test('uses the stable Gemini Flash model for food-label vision', () => {
-  assert.equal(GEMINI_VISION_MODEL, 'gemini-3.1-flash-lite');
+  assert.equal(GEMINI_VISION_MODEL, 'gemini-3.5-flash-lite');
   assert.deepEqual(nutritionVisionSchema.required, [
     'food_name',
     'brand_name',
