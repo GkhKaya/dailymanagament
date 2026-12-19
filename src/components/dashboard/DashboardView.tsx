@@ -12,6 +12,8 @@ import { ResidenceOnboardingModal } from "@/components/onboarding/ResidenceOnboa
 import { HealthSection } from "@/components/dashboard/HealthSection";
 import { FinanceSection } from "@/components/dashboard/FinanceSection";
 import { DailyHabitsTracker } from "@/components/dashboard/DailyHabitsTracker";
+import { MoodJournalCard } from "@/components/dashboard/MoodJournalCard";
+import { WeeklySummaryCard } from "@/components/dashboard/WeeklySummaryCard";
 import { FABMenu } from "@/components/dashboard/FABMenu";
 import { LoadingSpinner } from "@/components/ui/LoadingSpinner";
 import { VoiceAssistantFAB } from '@/components/assistant/VoiceAssistantFAB';
@@ -287,7 +289,11 @@ export function DashboardView() {
                 </div>
                 {/* Desktop: En Sağda Sabit/Minimal Kolon | Mobil: En Altta */}
                 <div className="w-full xl:w-72 2xl:w-80 shrink-0 xl:sticky xl:top-20">
-                  <DailyHabitsTracker currentDate={currentDate} isEn={isEn} />
+                  <div className="flex flex-col gap-4">
+                    <WeeklySummaryCard isEn={isEn} />
+                    <DailyHabitsTracker currentDate={currentDate} isEn={isEn} />
+                    <MoodJournalCard currentDate={currentDate} isEn={isEn} />
+                  </div>
                 </div>
               </div>
             </div>

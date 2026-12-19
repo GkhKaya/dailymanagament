@@ -3,7 +3,8 @@
 import { useEffect, useState } from 'react';
 import { Bell, MapPin, Save } from 'lucide-react';
 import toast from 'react-hot-toast';
-import { getPrayerDataAction, getPrayerDistrictsAction, savePrayerLocationAction, savePushSubscriptionAction } from '@/actions/prayer';
+import { getPrayerDataAction, getPrayerDistrictsAction, savePrayerLocationAction } from '@/actions/prayer';
+import { enablePushNotifications } from '@/lib/push-client';
 import { TURKEY_PROVINCES } from '@/lib/turkey-locations';
 import { useTranslation } from '@/hooks/useTranslation';
 
@@ -67,29 +68,10 @@ export function PrayerView() {
   };
 
   const enablePush = async () => {
-    if (!('serviceWorker' in navigator) || !('PushManager' in window) || !('Notification' in window)) {
-      return toast.error(isEn ? 'Add the app to your iPhone Home Screen to enable notifications.' : 'Bildirim için uygulamayı iPhone Ana Ekranına ekleyin.');
-    }
-    try {
-      const permission = await Notification.requestPermission();
-      if (permission !== 'granted') return toast.error(isEn ? 'Notification permission not granted.' : 'Bildirim izni verilmedi.');
-      const registration = await navigator.serviceWorker.register('/sw.js');
-      const key = await fetch('/api/push/vapid-public-key').then(r => r.text());
-      if (!key) return toast.error(isEn ? 'Push notification setup missing.' : 'Bildirim ayarı eksik.');
-      const normalizedKey = key.trim().replace(/-/g, '+').replace(/_/g, '/');
-      const paddedKey = normalizedKey + '='.repeat((4 - normalizedKey.length % 4) % 4);
-      const applicationServerKey = Uint8Array.from(atob(paddedKey), c => c.charCodeAt(0));
-      const existing = await registration.pushManager.getSubscription();
-      const subscription = existing || await registration.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey });
-      const json = subscription.toJSON();
-      if (!json.endpoint || !json.keys?.p256dh || !json.keys.auth) throw new Error(isEn ? 'Could not create subscription.' : 'Bildirim aboneliği oluşturulamadı.');
-      const result = await savePushSubscriptionAction({ endpoint: json.endpoint, keys: { p256dh: json.keys.p256dh, auth: json.keys.auth } });
-      if (!result.success) throw new Error(result.error || (isEn ? 'Failed to save notification.' : 'Bildirim kaydedilemedi.'));
-      setPushReady(true);
-      toast.success(isEn ? 'Prayer notifications enabled.' : 'Namaz bildirimleri açıldı.');
-    } catch (error) {
-      toast.error(error instanceof Error ? error.message : (isEn ? 'Could not enable notifications.' : 'Bildirim açılamadı.'));
-    }
+    const error = await enablePushNotifications(isEn);
+    if (error) return toast.error(error);
+    setPushReady(true);
+    toast.success(isEn ? 'Notifications enabled.' : 'Bildirimler açıldı.');
   };
 
   const today = new Date().toISOString().slice(0, 10);

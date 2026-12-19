@@ -67,6 +67,14 @@ export const productTourSteps: ProductTourStep[] = [
     target: "habits-tracker",
     mode: "overview"
   },
+  {
+    title: "Ruh Hali Günlüğü",
+    titleEn: "Mood Journal",
+    text: "Her gün tek dokunuşla nasıl geçtiğini işaretle. Birkaç hafta sonra uyku, spor, harcama ve rutinlerinin ruh halini nasıl etkilediğini kendi verinden gösterir.",
+    textEn: "Mark how your day went with one tap. After a few weeks it shows, from your own records, how sleep, exercise, spending and routines affect your mood.",
+    target: "mood-journal",
+    mode: "overview"
+  },
 
   // ── 2. BESLENME & SAĞLIK SAYFASI ──
   {

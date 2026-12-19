@@ -1,6 +1,5 @@
 import { PushSubscription } from '@/models/PushSubscription';
 import { PrayerNotification } from '@/models/PrayerNotification';
-import { PRAYER_AUTHORIZED_EMAIL } from '@/lib/prayer-times';
 
 export function getVapidPublicKey() { return process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY || ''; }
 
@@ -9,10 +8,7 @@ export async function sendDuePrayerNotifications(now = new Date()) {
   const publicKey = process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY; const privateKey = process.env.VAPID_PRIVATE_KEY; const subject = process.env.VAPID_SUBJECT;
   if (!publicKey || !privateKey || !subject) throw new Error('VAPID ayarları eksik.');
   webpush.setVapidDetails(subject, publicKey, privateKey);
-  const { User } = await import('@/models/User');
-  const authorizedUser = await User.findOne({ email: PRAYER_AUTHORIZED_EMAIL }).select('_id').lean();
-  if (!authorizedUser) return 0;
-  const due = await PrayerNotification.find({ user_id: String(authorizedUser._id), status: 'pending', scheduled_at: { $lte: now } }).limit(100);
+  const due = await PrayerNotification.find({ status: 'pending', scheduled_at: { $lte: now } }).limit(200);
   let sent = 0;
   for (const notice of due) {
     const subscriptions = await PushSubscription.find({ user_id: notice.user_id, active: true });
@@ -22,6 +18,48 @@ export async function sendDuePrayerNotifications(now = new Date()) {
     for (const subscription of subscriptions) {
       try { await webpush.sendNotification({ endpoint: subscription.endpoint, keys: subscription.keys }, JSON.stringify({ title: 'Namaz hatırlatması', body: notice.kind === 'after_15m' ? 'Namaz vaktinin üzerinden 15 dakika geçti.' : 'Namaz vaktinin üzerinden 1 saat geçti.', url: '/profile#namaz' })); sent++; }
       catch (error: unknown) { const details = error as { statusCode?: number; message?: string }; if ([404, 410].includes(details.statusCode || 0)) await PushSubscription.updateOne({ _id: subscription._id }, { $set: { active: false, last_error: 'expired' } }); else await PushSubscription.updateOne({ _id: subscription._id }, { $set: { last_error: String(details.message || error) } }); }
+    }
+  }
+  return sent;
+}
+
+/**
+ * Sends the weekly summary push to every user with an active subscription, once per week.
+ * The WeeklySummary row is inserted first (unique per user and week), so overlapping cron runs send it once.
+ */
+export async function sendWeeklySummaries(now = new Date()) {
+  const { isWeeklySummaryTime, weekOf, pushText } = await import('@/lib/weekly-summary');
+  if (!isWeeklySummaryTime(now)) return 0;
+  const publicKey = process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY; const privateKey = process.env.VAPID_PRIVATE_KEY; const subject = process.env.VAPID_SUBJECT;
+  if (!publicKey || !privateKey || !subject) return 0;
+  const webpush = await import('web-push');
+  webpush.setVapidDetails(subject, publicKey, privateKey);
+  const { WeeklySummary } = await import('@/models/WeeklySummary');
+  const { computeWeeklySummary } = await import('@/lib/weekly-summary-data');
+  const weekStart = weekOf(now).start;
+
+  const userIds: string[] = await PushSubscription.distinct('user_id', { active: true });
+  let sent = 0;
+  for (const userId of userIds) {
+    try {
+      const already = await WeeklySummary.findOne({ user_id: userId, week_start: weekStart, sent_at: { $ne: null } }, { _id: 1 }).lean();
+      if (already) continue;
+      const data = await computeWeeklySummary(userId, now);
+      // Claim this week's send; a second run finds sent_at set and skips.
+      const claimed = await WeeklySummary.findOneAndUpdate(
+        { user_id: userId, week_start: weekStart, sent_at: null },
+        { $set: { data, sent_at: now } },
+        { upsert: true, new: true }
+      ).catch(() => null);
+      if (!claimed) continue;
+      const { title, body } = pushText(data);
+      const subscriptions = await PushSubscription.find({ user_id: userId, active: true });
+      for (const subscription of subscriptions) {
+        try { await webpush.sendNotification({ endpoint: subscription.endpoint, keys: subscription.keys }, JSON.stringify({ title, body, url: '/dashboard#overview' })); sent++; }
+        catch (error: unknown) { const details = error as { statusCode?: number; message?: string }; if ([404, 410].includes(details.statusCode || 0)) await PushSubscription.updateOne({ _id: subscription._id }, { $set: { active: false, last_error: 'expired' } }); else await PushSubscription.updateOne({ _id: subscription._id }, { $set: { last_error: String(details.message || error) } }); }
+      }
+    } catch (error) {
+      console.error('Weekly summary failed', userId, error);
     }
   }
   return sent;

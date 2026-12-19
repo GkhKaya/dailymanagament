@@ -27,6 +27,7 @@ import { ManageMarketsForm } from '@/components/forms/ManageMarketsForm';
 import { getWorkoutRoutineAction, importWorkoutRoutineAction } from '@/actions/workout';
 import { FinanceDataDTO } from '@/models/DashboardTypes';
 import toast from 'react-hot-toast';
+import { HealthImportCard } from '@/components/profile/HealthImportCard';
 import { PrayerView } from '@/components/profile/PrayerView';
 import { useTranslation } from '@/hooks/useTranslation';
 import { isPwaStandalone, getDeviceInfo } from '@/lib/pwa-helpers';
@@ -406,10 +407,11 @@ export function ProfileView({ initialUser, financeData }: { initialUser: { name:
           {/* Right Column */}
           <div className="lg:col-span-8 flex flex-col gap-6">
             
-            {/* Prayer Times Card - Only for authorized account */}
-            {initialUser?.email?.toLowerCase() === 'gkhkaya0000@gmail.com' && (
-              <PrayerView />
-            )}
+            {/* Prayer Times Card */}
+            <PrayerView />
+
+            {/* Apple Health / Health Connect import */}
+            <HealthImportCard isEn={isEn} />
 
             {/* Fiziksel Veriler Card */}
             <div className="bg-[var(--surface-container-low)] border border-[var(--outline)] rounded-xl p-6 shadow-xl">
