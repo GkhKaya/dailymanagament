@@ -1,4 +1,5 @@
 import React, { useState } from "react";
+import { CashflowForecastCard } from '@/components/dashboard/CashflowForecastCard';
 import { accountTypeLabel } from '@/lib/account-labels';
 import { FinanceDataDTO } from "@/models/DashboardTypes";
 import { Plus, Home, ShoppingCart, DollarSign, Wifi, CreditCard, Wallet, Activity, Tag, Repeat, Download, ArrowRightLeft, CalendarClock, BookOpen } from "lucide-react";
@@ -156,6 +157,9 @@ export function FinanceSection({ data, isOverview = true, onOpenSheet, onShowAna
               <BookOpen size={16} className="text-[var(--on-surface-variant)]" />
             </button>
           </div>
+
+          {/* Cash-flow forecast: warning on the overview, full 60-day list on the finance tab */}
+          <CashflowForecastCard isEn={isEn} compact={isOverview} refreshKey={data} />
 
           {/* Accounts List on Desktop (when full view) */}
           {!isOverview && data.accounts && data.accounts.length > 0 && (

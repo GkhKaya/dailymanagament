@@ -144,6 +144,14 @@ export const productTourSteps: ProductTourStep[] = [
     mode: "finance"
   },
   {
+    title: "Önümüzdeki 60 Gün",
+    titleEn: "Next 60 Days",
+    text: "Abonelikler, taksitler, kart son ödeme günleri, borç vadeleri ve her ay tekrar eden gelir-giderlerinden önümüzdeki 60 günü hesaplar. Bir ödemede paran yetmeyecekse önceden uyarır ve günde ne kadar harcayabileceğini söyler.",
+    textEn: "Projects the next 60 days from subscriptions, installments, card due dates, debts and monthly income and expenses. Warns before a payment you cannot cover and shows how much you can spend per day.",
+    target: "finance-forecast",
+    mode: "finance"
+  },
+  {
     title: "Borç & Alacak Takibi",
     titleEn: "Debts & Receivables",
     text: "Birine borç verdiğinde veya aldığında kaydet ve paranın hangi hesaptan çıktığını ya da hangi hesaba geldiğini seç; bakiye otomatik güncellenir. Arkadaşın parça parça ödedikçe 'Ödeme al' ile ödemeyi ve geldiği hesabı gir, kalan borç düşer.",
