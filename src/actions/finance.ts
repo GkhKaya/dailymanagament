@@ -16,6 +16,8 @@ import { applyTransactionEffect, getCreditCardDebt, validateTransfer } from "@/l
 import { localizeCategoryName } from "@/lib/category-helpers";
 import { applyDebtPayment, debtFlow, remainingAfterEdit, signedAmount } from "@/lib/debt-rules";
 import { buildSuggestions, type TransactionSuggestion } from "@/lib/transaction-suggestions";
+import { placeInCurrentPeriod } from "@/lib/finance-period-rules";
+import { getCurrentPeriodStartForUser } from "@/lib/finance-period-store";
 
 // Helper to check session
 async function getUserId() {
@@ -275,6 +277,9 @@ export async function addTransactionAction(data: { type: any; amount: number; da
     } else {
       txnDate = now;
     }
+    const placedDate = placeInCurrentPeriod(txnDate, data.date || now.toISOString().split('T')[0], await getCurrentPeriodStartForUser(userId));
+    if (!placedDate) return { success: false, error: 'Bu tarih arşivlenmiş bir sayfaya ait. Güncel sayfadaki bir tarih seç.' };
+    txnDate = placedDate;
 
     await Transaction.create({
       user_id: userId,
@@ -333,6 +338,10 @@ export async function deleteTransactionAction(id: string) {
     const txn = await Transaction.findOne({ _id: new mongoose.Types.ObjectId(id) as any, user_id: userId as any });
     if (!txn) {
        return { success: false, error: "İşlem bulunamadı." };
+    }
+    const deletePeriodStart = await getCurrentPeriodStartForUser(userId);
+    if (deletePeriodStart && txn.date < deletePeriodStart) {
+      return { success: false, error: 'Arşivlenmiş sayfadaki işlemler silinemez.' };
     }
 
     // Revert account balance and, for transfers, restore the target account.
@@ -407,6 +416,11 @@ export async function updateTransactionAction(id: string, data: { type: any; amo
       return { success: false, error: 'Bu işlem borç/kart ekranından yönetilir; burada yalnızca silinebilir.' };
     }
 
+    const updatePeriodStart = await getCurrentPeriodStartForUser(userId);
+    if (updatePeriodStart && txn.date < updatePeriodStart) {
+      return { success: false, error: 'Arşivlenmiş sayfadaki işlemler değiştirilemez.' };
+    }
+
     const oldAmount = parseFloat(txn.amount.toString());
     const oldType = txn.type;
     const oldAccountId = txn.account_id.toString();
@@ -444,7 +458,9 @@ export async function updateTransactionAction(id: string, data: { type: any; amo
     // Update the transaction itself
     txn.type = data.type as any;
     txn.amount = mongoose.Types.Decimal128.fromString(data.amount.toString());
-    txn.date = new Date(data.date);
+    const placedDate = placeInCurrentPeriod(new Date(data.date), data.date, await getCurrentPeriodStartForUser(userId));
+    if (!placedDate) return { success: false, error: 'Bu tarih arşivlenmiş bir sayfaya ait. Güncel sayfadaki bir tarih seç.' };
+    txn.date = placedDate;
     txn.description = data.description;
     txn.category_id = new mongoose.Types.ObjectId(data.category_id);
     txn.account_id = new mongoose.Types.ObjectId(data.account_id);

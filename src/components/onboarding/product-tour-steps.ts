@@ -128,6 +128,14 @@ export const productTourSteps: ProductTourStep[] = [
     mode: "finance"
   },
   {
+    title: "Sayfalar & Arşiv",
+    titleEn: "Pages & Archive",
+    text: "Yeni yıl gibi temiz bir başlangıç istediğinde 'Yeni sayfa aç' de. O ana kadarki gelir-giderlerin silinmeden bir arşiv sayfasına geçer, hesap bakiyeleri 0'dan başlar. Eski sayfaları istediğin zaman buradan açıp görebilirsin.",
+    textEn: "When you want a fresh start, like a new year, choose 'Open a new page'. Everything so far moves to an archived page without being deleted and account balances restart at 0. Open old pages here whenever you need them.",
+    target: "finance-pages",
+    mode: "finance"
+  },
+  {
     title: "Borç & Alacak Takibi",
     titleEn: "Debts & Receivables",
     text: "Birine borç verdiğinde veya aldığında kaydet ve paranın hangi hesaptan çıktığını ya da hangi hesaba geldiğini seç; bakiye otomatik güncellenir. Arkadaşın parça parça ödedikçe 'Ödeme al' ile ödemeyi ve geldiği hesabı gir, kalan borç düşer.",

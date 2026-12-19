@@ -115,7 +115,7 @@ export function DashboardView() {
               {/* Logo & Brand */}
               <button type="button" aria-label={isEn ? "Go to overview" : "Genel bakışa git"} className="flex items-center gap-2.5 cursor-pointer" onClick={() => setMode('overview')}>
                 <img src="/assets/logo.svg" alt="DailyM" className="h-8 w-auto object-contain" width={32} height={32} style={{ maxHeight: "32px" }} />
-                <span className="text-xl font-bold tracking-tight text-white">Daily<span className="text-[var(--primary)]">M</span></span>
+                <span className="hidden min-[440px]:inline text-xl font-bold tracking-tight text-white">Daily<span className="text-[var(--primary)]">M</span></span>
               </button>
               <nav className="hidden sm:flex items-center gap-[var(--space-4)]">
                 <button
@@ -158,7 +158,7 @@ export function DashboardView() {
             </div>
 
             {/* Action icons (Notifications, Settings, Profile) */}
-            <div className="flex items-center gap-[var(--space-3)]">
+            <div className="flex items-center gap-2 sm:gap-[var(--space-3)] shrink-0">
               <GoogleTranslateWidget />
               <button
                 data-tour="company"

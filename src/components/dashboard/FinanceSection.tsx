@@ -1,6 +1,7 @@
 import React, { useState } from "react";
+import { accountTypeLabel } from '@/lib/account-labels';
 import { FinanceDataDTO } from "@/models/DashboardTypes";
-import { Plus, Home, ShoppingCart, DollarSign, Wifi, CreditCard, Wallet, Activity, Tag, Repeat, Download, ArrowRightLeft, CalendarClock } from "lucide-react";
+import { Plus, Home, ShoppingCart, DollarSign, Wifi, CreditCard, Wallet, Activity, Tag, Repeat, Download, ArrowRightLeft, CalendarClock, BookOpen } from "lucide-react";
 import { ExportPdfModal } from "@/components/ui/ExportPdfModal";
 import { useTranslation } from "@/hooks/useTranslation";
 import { formatCurrency } from "@/lib/i18n";
@@ -113,13 +114,13 @@ export function FinanceSection({ data, isOverview = true, onOpenSheet, onShowAna
 
           {/* GELIR / GIDER */}
           <div className="grid grid-cols-2 gap-[var(--space-2)]">
-            <div className="glass-card p-[var(--space-3)] flex items-center justify-between">
+            <div className="glass-card p-[var(--space-3)] flex flex-col gap-1 min-w-0">
               <span className="text-caption text-[var(--on-surface-variant)]">{isEn ? "INCOME" : "GELİR"}</span>
-              <span className="text-headline text-[var(--color-income)]">+{fmt(data.monthlyIncome)}</span>
+              <span className="text-headline text-[var(--color-income)] whitespace-nowrap truncate">+{fmt(data.monthlyIncome)}</span>
             </div>
-            <div className="glass-card p-[var(--space-3)] flex items-center justify-between">
+            <div className="glass-card p-[var(--space-3)] flex flex-col gap-1 min-w-0">
               <span className="text-caption text-[var(--on-surface-variant)]">{isEn ? "EXPENSE" : "GİDER"}</span>
-              <span className="text-headline text-[var(--color-expense)]">-{fmt(data.monthlyExpense)}</span>
+              <span className="text-headline text-[var(--color-expense)] whitespace-nowrap truncate">-{fmt(data.monthlyExpense)}</span>
             </div>
           </div>
 
@@ -142,6 +143,17 @@ export function FinanceSection({ data, isOverview = true, onOpenSheet, onShowAna
             </button>
             <button data-tour="finance-installments" onClick={() => onOpenSheet && onOpenSheet('installments')} className="glass-card min-h-11 px-3 py-2 flex items-center justify-between gap-2 hover:bg-white/5 transition-colors text-xs sm:text-sm font-medium text-white">
               {isEn ? "Installments" : "Taksitler"} <CalendarClock size={16} className="text-[var(--on-surface-variant)]" />
+            </button>
+            <button data-tour="finance-pages" onClick={() => onOpenSheet && onOpenSheet('financePeriods')} className="col-span-2 glass-card min-h-11 px-3 py-2 flex items-center justify-between gap-2 hover:bg-white/5 transition-colors text-xs sm:text-sm font-medium text-white">
+              <span className="text-left">
+                {isEn ? "Pages · Archive" : "Sayfalar · Arşiv"}
+                {data.currentPeriodStartedAt && (
+                  <span className="block text-[10px] font-normal text-[var(--on-surface-variant)]">
+                    {isEn ? "Current page since " : "Güncel sayfa: "}{new Date(data.currentPeriodStartedAt).toLocaleDateString(isEn ? 'en-GB' : 'tr-TR', { day: 'numeric', month: 'short', year: 'numeric' })}
+                  </span>
+                )}
+              </span>
+              <BookOpen size={16} className="text-[var(--on-surface-variant)]" />
             </button>
           </div>
 
@@ -168,20 +180,26 @@ export function FinanceSection({ data, isOverview = true, onOpenSheet, onShowAna
                   </button>
                 </div>
               </div>
-              <div className="flex flex-col gap-2 max-h-[300px] overflow-y-auto pr-1">
+              <div className="flex flex-col gap-2">
                 {data.accounts.map(acc => (
-                  <div key={acc.id} className="flex items-center justify-between p-2.5 bg-white/[0.02] rounded-xl border border-white/5">
+                  <button
+                    type="button"
+                    key={acc.id}
+                    onClick={() => onOpenSheet && onOpenSheet('editAccount', acc)}
+                    aria-label={isEn ? `Edit ${acc.name}` : `${acc.name} hesabını düzenle`}
+                    className="w-full text-left flex items-center justify-between p-2.5 bg-white/[0.02] rounded-xl border border-white/5 hover:bg-white/[0.06] active:bg-white/[0.08] transition-colors cursor-pointer"
+                  >
                     <div className="flex items-center gap-2.5 min-w-0">
                       <div className="w-8 h-8 rounded-lg bg-[var(--primary)]/10 text-[var(--primary)] flex items-center justify-center shrink-0">
                         <Wallet size={15} />
                       </div>
                       <div className="min-w-0">
                         <p className="text-xs font-bold text-white truncate">{acc.name}</p>
-                        <p className="text-[10px] text-[var(--on-surface-variant)] capitalize">{acc.type}</p>
+                        <p className="text-[10px] text-[var(--on-surface-variant)]">{accountTypeLabel(acc.type, isEn)}</p>
                       </div>
                     </div>
-                    <span className="text-xs font-bold text-white shrink-0 ml-2">{fmt(acc.balance)}</span>
-                  </div>
+                    <span className="text-xs font-bold text-white shrink-0 ml-2 whitespace-nowrap">{fmt(acc.balance)}</span>
+                  </button>
                 ))}
               </div>
             </div>
@@ -242,9 +260,9 @@ export function FinanceSection({ data, isOverview = true, onOpenSheet, onShowAna
                       <div 
                         key={txn.id} 
                         onClick={() => onOpenSheet && onOpenSheet('edit-transaction', txn)}
-                        className="flex items-center justify-between px-2 py-[var(--space-2)] hover:bg-[rgba(255,255,255,0.02)] rounded-[var(--radius-card)] transition-colors cursor-pointer"
+                        className="flex items-center justify-between gap-3 px-2 py-[var(--space-2)] hover:bg-[rgba(255,255,255,0.02)] rounded-[var(--radius-card)] transition-colors cursor-pointer"
                       >
-                        <div className="flex items-center gap-[var(--space-3)]">
+                        <div className="flex items-center gap-[var(--space-3)] min-w-0">
                           <div 
                             className="w-12 h-12 rounded-[var(--radius-input)] flex items-center justify-center shrink-0 transition-colors"
                             style={{
@@ -256,9 +274,9 @@ export function FinanceSection({ data, isOverview = true, onOpenSheet, onShowAna
                           >
                             {isTransfer ? <Wallet size={18} /> : getCategoryIcon(catIcon, 20, undefined, <TxnIcon title={txn.title} />)}
                           </div>
-                          <div className="flex flex-col">
-                            <div className="flex items-center gap-2">
-                              <span className="text-body font-bold text-white">{txn.title}</span>
+                          <div className="flex flex-col min-w-0">
+                            <div className="flex items-center gap-2 min-w-0">
+                              <span className="text-body font-bold text-white break-words">{txn.title}</span>
                               {txn.source === 'voice' && (
                                 <div className="flex items-center text-[var(--primary)]" title={isEn ? "Added via voice assistant" : "Sesli asistan ile eklendi"}>
                                   <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" x2="12" y1="19" y2="22"/></svg>
@@ -276,8 +294,8 @@ export function FinanceSection({ data, isOverview = true, onOpenSheet, onShowAna
                             </span>
                           </div>
                         </div>
-                        <div className="flex flex-col items-end gap-1">
-                          <span className={`text-headline ${isTransfer ? 'text-[var(--on-surface-variant)]' : isIncome ? 'text-[var(--color-income)]' : 'text-[var(--color-expense)]'}`}>
+                        <div className="flex flex-col items-end gap-1 shrink-0">
+                          <span className={`text-headline whitespace-nowrap ${isTransfer ? 'text-[var(--on-surface-variant)]' : isIncome ? 'text-[var(--color-income)]' : 'text-[var(--color-expense)]'}`}>
                             {isTransfer ? '' : isIncome ? '+' : '-'}{fmt(txn.amount)}
                           </span>
                         </div>

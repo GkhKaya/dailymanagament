@@ -122,6 +122,7 @@ export interface FinanceDataDTO {
   categories: CategoryInfo[];
   debts: DebtInfo[];
   subscriptions: SubscriptionInfo[];
+  currentPeriodStartedAt?: string | null; // start of the current finance page; earlier records are archived
 }
 
 // ── Stock & Portfolio Data Models ──

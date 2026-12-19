@@ -2,13 +2,16 @@ import React from 'react';
 import { Wallet, CreditCard, Building2, Plus, Edit2, ArrowRightLeft } from 'lucide-react';
 import { useTranslation } from '@/hooks/useTranslation';
 import { formatCurrency } from '@/lib/i18n';
+import { accountTypeLabel } from '@/lib/account-labels';
 
 const AccountIcon = ({ type }: { type: string }) => {
   switch (type) {
     case "cash": return <Wallet size={18} />;
     case "credit":
     case "credit_card": return <CreditCard size={18} />;
-    case "bank": return <Building2 size={18} />;
+    case "bank":
+    case "bank_account":
+    case "debit_card": return <Building2 size={18} />;
     default: return <Wallet size={18} />;
   }
 };
@@ -52,25 +55,29 @@ export function ManageAccountsForm({
           </div>
         ) : (
           accounts.map((acc) => (
-            <div key={acc.id} className="group relative flex min-h-[72px] items-center justify-between gap-3 glass-item px-3 py-3 sm:px-5 sm:py-4">
+            <button
+              type="button"
+              key={acc.id}
+              onClick={() => onOpenEdit(acc.id)}
+              aria-label={isEn ? `Edit ${acc.name} account` : `${acc.name} hesabını düzenle`}
+              className="group relative w-full text-left flex min-h-[72px] items-center justify-between gap-3 glass-item px-3 py-3 sm:px-5 sm:py-4 hover:bg-white/[0.06] active:bg-white/[0.08] transition-colors cursor-pointer"
+            >
               <div className="flex min-w-0 items-center gap-3 sm:gap-4">
                 <div className="h-10 w-10 shrink-0 rounded-full bg-[rgba(255,255,255,0.08)] flex items-center justify-center text-[var(--on-surface-variant)]">
                   <AccountIcon type={acc.type} />
                 </div>
-                <span className="truncate text-sm font-medium sm:text-body">{acc.name}</span>
+                <span className="min-w-0">
+                  <span className="block truncate text-sm font-medium sm:text-body text-white">{acc.name}</span>
+                  <span className="block text-[11px] text-[var(--on-surface-variant)]">{accountTypeLabel(acc.type, isEn)}</span>
+                </span>
               </div>
               <div className="flex shrink-0 items-center gap-2 sm:gap-3">
-                <span className="text-sm font-bold sm:text-body">{formatCurrency(acc.balance, locale, isAbroad)}</span>
-                <button 
-                  type="button"
-                  aria-label={isEn ? `Edit ${acc.name} account` : `${acc.name} hesabını düzenle`}
-                  onClick={() => onOpenEdit(acc.id)}
-                  className="min-h-11 min-w-11 flex items-center justify-center rounded-full bg-[rgba(255,255,255,0.08)] hover:bg-[rgba(255,255,255,0.2)] transition-colors text-white sm:opacity-0 sm:group-hover:opacity-100 sm:min-h-0 sm:min-w-0 sm:p-2"
-                >
+                <span className="text-sm font-bold sm:text-body whitespace-nowrap">{formatCurrency(acc.balance, locale, isAbroad)}</span>
+                <span aria-hidden="true" className="min-h-9 min-w-9 flex items-center justify-center rounded-full bg-[rgba(255,255,255,0.08)] group-hover:bg-[rgba(255,255,255,0.2)] transition-colors text-white">
                   <Edit2 size={14} />
-                </button>
+                </span>
               </div>
-            </div>
+            </button>
           ))
         )}
       </div>

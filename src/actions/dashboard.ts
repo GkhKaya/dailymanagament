@@ -1,5 +1,7 @@
 "use server";
 
+import { getCurrentPeriodStartForUser } from "@/lib/finance-period-store";
+import { statsWindowStart } from "@/lib/finance-period-rules";
 import mongoose from "mongoose";
 import { connectDB } from "@/lib/db";
 import { auth } from "@/lib/auth";
@@ -265,11 +267,15 @@ export async function getFinanceDataAction(): Promise<{ success: boolean; data?:
     // Charge due installments first so the balances read below already include them.
     await syncInstallments(userId);
 
+    // Transactions before the current finance page are archived: hidden here, shown on the archived page.
+    const periodStart = await getCurrentPeriodStartForUser(userId);
+    const statsStart = statsWindowStart(startOfMonth, periodStart);
+
     // Fetch all finance data in parallel for maximum performance
     const [_, accountsRaw, txRaw, categoriesRaw, subsRaw, debtsRaw, monthlyStats] = await Promise.all([
       syncSubscriptions(session.user.id),
       Account.find({ user_id: userId }).lean(),
-      Transaction.find({ user_id: userId })
+      Transaction.find(periodStart ? { user_id: userId, date: { $gte: periodStart } } : { user_id: userId })
         .sort({ date: -1, created_at: -1, _id: -1 })
         .limit(100)
         .populate("category_id")
@@ -280,7 +286,7 @@ export async function getFinanceDataAction(): Promise<{ success: boolean; data?:
       Subscription.find({ user_id: userId, is_active: true }).lean(),
       Debt.find({ user_id: userId, status: { $ne: 'closed' } }).lean(),
       Transaction.aggregate([
-        { $match: { user_id: userId, date: { $gte: startOfMonth, $lte: endOfMonth }, type: { $in: ['income', 'expense'] }, is_deleted: { $ne: true } } },
+        { $match: { user_id: userId, date: { $gte: statsStart, $lte: endOfMonth }, type: { $in: ['income', 'expense'] }, is_deleted: { $ne: true } } },
         { $group: { _id: "$type", total: { $sum: "$amount" } } }
       ])
     ]);
@@ -380,7 +386,8 @@ export async function getFinanceDataAction(): Promise<{ success: boolean; data?:
       recentTransactions,
       categories,
       subscriptions,
-      debts
+      debts,
+      currentPeriodStartedAt: periodStart ? periodStart.toISOString() : null
     };
 
     return { success: true, data };
