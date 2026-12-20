@@ -28,6 +28,7 @@ import { getWorkoutRoutineAction, importWorkoutRoutineAction } from '@/actions/w
 import { FinanceDataDTO } from '@/models/DashboardTypes';
 import toast from 'react-hot-toast';
 import { HealthImportCard } from '@/components/profile/HealthImportCard';
+import { AllPagesCard } from '@/components/profile/AllPagesCard';
 import { PrayerView } from '@/components/profile/PrayerView';
 import { useTranslation } from '@/hooks/useTranslation';
 import { isPwaStandalone, getDeviceInfo } from '@/lib/pwa-helpers';
@@ -407,6 +408,9 @@ export function ProfileView({ initialUser, financeData }: { initialUser: { name:
           {/* Right Column */}
           <div className="lg:col-span-8 flex flex-col gap-6">
             
+            {/* Pages: new page for wallet and health together */}
+            <AllPagesCard isEn={isEn} locale={locale} isAbroad={isAbroad} />
+
             {/* Prayer Times Card */}
             <PrayerView />
 
