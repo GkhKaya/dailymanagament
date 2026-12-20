@@ -1,6 +1,8 @@
 "use server";
 
-import { getCurrentPeriodStartForUser } from "@/lib/finance-period-store";
+import { getCurrentPeriodForUser } from "@/lib/finance-period-store";
+import { findHealthPeriodForDay, getCurrentHealthPeriodForUser } from "@/lib/health-period-store";
+import { trMidnight } from "@/lib/health-period-rules";
 import { statsWindowStart } from "@/lib/finance-period-rules";
 import mongoose from "mongoose";
 import { connectDB } from "@/lib/db";
@@ -42,6 +44,12 @@ export async function getHealthDataAction(dateString: string): Promise<{ success
     const thirtyDaysAgo = new Date(targetDate);
     thirtyDaysAgo.setDate(thirtyDaysAgo.getDate() - 30);
 
+    // Health pages: the weight chart starts at the current page; a day before it belongs to an archived page.
+    const targetDay = targetDate.toISOString().slice(0, 10);
+    const healthPage = await getCurrentHealthPeriodForUser(userId);
+    const archivedHealthPage = healthPage.startDay && targetDay < healthPage.startDay ? await findHealthPeriodForDay(userId, targetDay) : null;
+    const weightFrom = !archivedHealthPage && healthPage.startDay && trMidnight(healthPage.startDay) > thirtyDaysAgo ? trMidnight(healthPage.startDay) : thirtyDaysAgo;
+
     const targetDateEnd = new Date(targetDate);
     targetDateEnd.setUTCHours(23, 59, 59, 999);
 
@@ -51,7 +59,7 @@ export async function getHealthDataAction(dateString: string): Promise<{ success
       DailyLog.findOne({ user_id: userId, date: targetDate }).lean(),
       WeightLog.find({
         user_id: session.user.id as any,
-        date: { $gte: thirtyDaysAgo, $lte: targetDateEnd }
+        date: { $gte: weightFrom, $lte: targetDateEnd }
       }).sort({ date: 1 }).lean()
     ]);
 
@@ -149,7 +157,9 @@ export async function getHealthDataAction(dateString: string): Promise<{ success
           currentWeight: user?.current_weight_kg || 0,
           weightHistory,
           hasHealthProfile,
-          isBmrCalculable
+          isBmrCalculable,
+          healthPage: { name: healthPage.name, startDay: healthPage.startDay },
+          archivedHealthPage
         }
       };
     }
@@ -241,7 +251,9 @@ export async function getHealthDataAction(dateString: string): Promise<{ success
         currentWeight: user?.current_weight_kg || 0,
         weightHistory,
         hasHealthProfile,
-        isBmrCalculable
+        isBmrCalculable,
+        healthPage: { name: healthPage.name, startDay: healthPage.startDay },
+        archivedHealthPage
       }
     };
   } catch (e: unknown) {
@@ -268,7 +280,8 @@ export async function getFinanceDataAction(): Promise<{ success: boolean; data?:
     await syncInstallments(userId);
 
     // Transactions before the current finance page are archived: hidden here, shown on the archived page.
-    const periodStart = await getCurrentPeriodStartForUser(userId);
+    const currentPeriod = await getCurrentPeriodForUser(userId);
+    const periodStart = currentPeriod.startedAt;
     const statsStart = statsWindowStart(startOfMonth, periodStart);
 
     // Fetch all finance data in parallel for maximum performance
@@ -387,7 +400,8 @@ export async function getFinanceDataAction(): Promise<{ success: boolean; data?:
       categories,
       subscriptions,
       debts,
-      currentPeriodStartedAt: periodStart ? periodStart.toISOString() : null
+      currentPeriodStartedAt: periodStart ? periodStart.toISOString() : null,
+      currentPeriodName: currentPeriod.name
     };
 
     return { success: true, data };

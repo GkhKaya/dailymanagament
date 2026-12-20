@@ -20,6 +20,7 @@ const ManageCategoriesForm = dynamic(() => import("@/components/forms/ManageCate
 const EditDebtForm = dynamic(() => import("@/components/forms/EditDebtForm").then(m => m.EditDebtForm), { ssr: false });
 const ManageDebtsForm = dynamic(() => import("@/components/forms/ManageDebtsForm").then(m => m.ManageDebtsForm), { ssr: false });
 const ManageFinancePeriodsForm = dynamic(() => import("@/components/forms/ManageFinancePeriodsForm").then(m => m.ManageFinancePeriodsForm), { ssr: false });
+const ManageHealthPeriodsForm = dynamic(() => import("@/components/forms/ManageHealthPeriodsForm").then(m => m.ManageHealthPeriodsForm), { ssr: false });
 const ManageInstallmentsForm = dynamic(() => import("@/components/forms/ManageInstallmentsForm").then(m => m.ManageInstallmentsForm), { ssr: false });
 const ManageSubscriptionsForm = dynamic(() => import("@/components/forms/ManageSubscriptionsForm").then(m => m.ManageSubscriptionsForm), { ssr: false });
 const ManageAccountsForm = dynamic(() => import("@/components/forms/ManageAccountsForm").then(m => m.ManageAccountsForm), { ssr: false });
@@ -112,7 +113,8 @@ export function DashboardSheetManager({
         />
       );
       case 'addAccount': return <AddAccountForm onClose={() => setActiveSheet(null)} onSuccess={handleSuccess} />;
-      case 'financePeriods': return <ManageFinancePeriodsForm onClose={() => setActiveSheet(null)} onStarted={() => { refreshData(); setActiveSheet('manageAccounts'); }} />;
+      case 'healthPeriods': return <ManageHealthPeriodsForm onClose={() => setActiveSheet(null)} onChanged={refreshData} />;
+      case 'financePeriods': return <ManageFinancePeriodsForm onClose={() => setActiveSheet(null)} onStarted={(needsBalances) => { refreshData(); setActiveSheet(needsBalances ? 'manageAccounts' : null); }} />;
       case 'transferAccounts': return <TransferAccountsForm accounts={financeData?.accounts || []} currentDate={localDateStr} onSuccess={handleSuccess} onClose={() => setActiveSheet(null)} />;
       case 'editAccount': return <EditAccountForm onSuccess={handleSuccess} initialData={sheetPayload} accounts={financeData?.accounts || []} />;
       case 'categories': return <ManageCategoriesForm onClose={() => setActiveSheet(null)} onSuccess={handleSuccess} categories={financeData?.categories || []} />;
@@ -137,6 +139,7 @@ export function DashboardSheetManager({
       case 'manageAccounts': return isEn ? 'Manage Accounts' : 'Hesapları Yönet';
       case 'addAccount': return isEn ? 'Create Account' : 'Hesap Oluştur';
       case 'financePeriods': return isEn ? 'Pages' : 'Sayfalar';
+      case 'healthPeriods': return isEn ? 'Health Pages' : 'Sağlık Sayfaları';
       case 'transferAccounts': return isEn ? 'Transfer Between Accounts' : 'Hesaplar Arası Transfer';
       case 'editAccount': return isEn ? 'Edit Account' : 'Hesabı Düzenle';
       case 'categories': return isEn ? 'Category Management' : 'Kategori Yönetimi';

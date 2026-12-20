@@ -13,6 +13,9 @@ import { CompanyInvitation } from '@/models/CompanyInvitation';
 import { CompanyMember } from '@/models/CompanyMember';
 import { CompanyTransaction } from '@/models/CompanyTransaction';
 import { User } from '@/models/User';
+import { CompanyPeriod } from '@/models/CompanyPeriod';
+import { companyDayStart, getCurrentCompanyPage } from '@/lib/company-period-store';
+import { trDay } from '@/lib/weekly-summary';
 
 export type CompanyWorkspaceData = {
   companies: Array<{ id: string; name: string; currency: string; role: CompanyRole }>;
@@ -22,6 +25,7 @@ export type CompanyWorkspaceData = {
   transactions: Array<{ id: string; type: 'income' | 'expense'; amount: number; date: string; accountId: string; accountName: string; categoryId: string; categoryName: string; description: string; createdBy: string }>;
   members: Array<{ id: string; userId: string; email: string; role: CompanyRole }>;
   invitations: Array<{ id: string; companyId: string; companyName: string; inviterEmail: string; createdAt: string }>;
+  currentPage: { name: string | null; startDay: string | null };
 };
 
 const DEFAULT_CATEGORIES = [
@@ -86,12 +90,14 @@ export async function getCompanyWorkspaceAction(companyId?: string): Promise<{ s
       inviterEmail: inviterMap.get(item.inviter_user_id) || 'Şirket sahibi', createdAt: item.created_at.toISOString(),
     }));
 
-    if (!selectedId) return { success: true, data: { companies, activeCompany: null, accounts: [], categories: [], transactions: [], members: [], invitations } };
+    if (!selectedId) return { success: true, data: { companies, activeCompany: null, accounts: [], categories: [], transactions: [], members: [], invitations, currentPage: { name: null, startDay: null } } };
     const company = companyDocs.find((item) => item._id.toString() === selectedId)!;
+    // Only the current page's transactions; older ones are on archived pages.
+    const page = await getCurrentCompanyPage(company._id);
     const [accountDocs, categoryDocs, transactionDocs, memberDocs] = await Promise.all([
       CompanyAccount.find({ company_id: company._id, is_active: true }).sort({ created_at: 1 }).lean(),
       CompanyCategory.find({ company_id: company._id }).sort({ type: 1, name: 1 }).lean(),
-      CompanyTransaction.find({ company_id: company._id }).sort({ date: -1, created_at: -1 }).limit(1500).lean(),
+      CompanyTransaction.find({ company_id: company._id, ...(page.startDay ? { date: { $gte: companyDayStart(page.startDay) } } : {}) }).sort({ date: -1, created_at: -1 }).limit(1500).lean(),
       CompanyMember.find({ company_id: company._id }).sort({ role: 1, joined_at: 1 }).lean(),
     ]);
     const memberUserIds = memberDocs.map((item) => item.user_id).filter((id) => mongoose.Types.ObjectId.isValid(id));
@@ -107,11 +113,12 @@ export async function getCompanyWorkspaceAction(companyId?: string): Promise<{ s
       data: {
         companies,
         activeCompany: { id: company._id.toString(), name: company.name, currency: company.currency, taxNumber: company.tax_number || '', description: company.description || '', role: roleByCompany.get(company._id.toString())! },
-        accounts: accountDocs.map((item) => ({ id: item._id.toString(), name: item.name, type: item.type, openingBalance: numberValue(item.opening_balance), balance: numberValue(item.opening_balance) + (movementByAccount.get(item._id.toString()) || 0) })),
+        accounts: accountDocs.map((item) => ({ id: item._id.toString(), name: item.name, type: item.type, openingBalance: numberValue(item.opening_balance), balance: (page.openingByAccount.get(item._id.toString()) ?? numberValue(item.opening_balance)) + (movementByAccount.get(item._id.toString()) || 0) })),
         categories: categoryDocs.map((item) => ({ id: item._id.toString(), name: item.name, type: item.type, color: item.color })),
         transactions: transactionDocs.map((item) => ({ id: item._id.toString(), type: item.type, amount: numberValue(item.amount), date: item.date.toISOString(), accountId: item.account_id.toString(), accountName: accountNameById.get(item.account_id.toString()) || 'Hesap', categoryId: item.category_id.toString(), categoryName: categoryNameById.get(item.category_id.toString()) || 'Kategori', description: item.description, createdBy: emailByUser.get(item.created_by) || item.created_by })),
         members: memberDocs.map((item) => ({ id: item._id.toString(), userId: item.user_id, email: emailByUser.get(item.user_id) || item.user_id, role: item.role as CompanyRole })),
         invitations,
+        currentPage: { name: page.name, startDay: page.startDay },
       },
     };
   } catch (error) {
@@ -176,6 +183,12 @@ export async function saveCompanyTransactionAction(companyId: string, input: { i
     if (!account || !category) return { success: false, error: 'Hesap veya kategori bu şirkete ait değil.' };
     const payload = { company_id: companyObjectId, type: input.type, amount, date: new Date(`${input.date}T12:00:00.000Z`), account_id: account._id, category_id: category._id, description: cleanText(input.description, 200), updated_by: user.id };
     if (Number.isNaN(payload.date.getTime())) return { success: false, error: 'Tarih geçersiz.' };
+    const { startDay } = await getCurrentCompanyPage(companyObjectId);
+    if (startDay && input.date < startDay) return { success: false, error: 'Bu tarih arşivlenmiş bir sayfada. Güncel sayfanın başlangıcından önceye işlem eklenemez.' };
+    if (input.id && startDay) {
+      const existing = await CompanyTransaction.findOne({ _id: objectId(input.id), company_id: companyObjectId }, { date: 1 }).lean<{ date: Date } | null>();
+      if (existing && existing.date < companyDayStart(startDay)) return { success: false, error: 'Arşivlenmiş sayfadaki işlemler değiştirilemez.' };
+    }
     if (input.id) {
       const updated = await CompanyTransaction.findOneAndUpdate({ _id: objectId(input.id), company_id: companyObjectId }, { $set: payload }, { new: true });
       if (!updated) return { success: false, error: 'İşlem bulunamadı.' };
@@ -189,6 +202,11 @@ export async function deleteCompanyTransactionAction(companyId: string, transact
     const user = await currentUser(); await connectDB();
     const member = await membershipFor(companyId, user.id);
     if (!canManageCompanyFinance(member.role as CompanyRole)) throw new Error('Bu işlem için yetkiniz yok.');
+    const { startDay } = await getCurrentCompanyPage(objectId(companyId));
+    if (startDay) {
+      const existing = await CompanyTransaction.findOne({ _id: objectId(transactionId), company_id: objectId(companyId) }, { date: 1 }).lean<{ date: Date } | null>();
+      if (existing && existing.date < companyDayStart(startDay)) return { success: false, error: 'Arşivlenmiş sayfadaki işlemler silinemez.' };
+    }
     await CompanyTransaction.findOneAndDelete({ _id: objectId(transactionId), company_id: objectId(companyId) });
     revalidatePath('/company'); return { success: true };
   } catch (error) { return { success: false, error: error instanceof Error ? error.message : 'İşlem silinemedi.' }; }
@@ -240,8 +258,165 @@ export async function deleteCompanyAction(companyId: string) {
     const owner = await membershipFor(companyId, user.id);
     if (!canDeleteCompany(owner.role as CompanyRole)) throw new Error('Yalnızca şirket sahibi şirketi silebilir.');
     const id = objectId(companyId);
-    await Promise.all([CompanyTransaction.deleteMany({ company_id: id }), CompanyAccount.deleteMany({ company_id: id }), CompanyCategory.deleteMany({ company_id: id }), CompanyInvitation.deleteMany({ company_id: id }), CompanyMember.deleteMany({ company_id: id })]);
+    await Promise.all([CompanyTransaction.deleteMany({ company_id: id }), CompanyAccount.deleteMany({ company_id: id }), CompanyCategory.deleteMany({ company_id: id }), CompanyInvitation.deleteMany({ company_id: id }), CompanyMember.deleteMany({ company_id: id }), CompanyPeriod.deleteMany({ company_id: id })]);
     await Company.deleteOne({ _id: id, owner_user_id: user.id });
     revalidatePath('/company'); return { success: true };
   } catch (error) { return { success: false, error: error instanceof Error ? error.message : 'Şirket silinemedi.' }; }
+}
+
+// ── Pages (archive) ──
+
+export type CompanyPageSummary = { id: string; name: string; startDay: string | null; endDay: string; totalIncome: number; totalExpense: number; transactionCount: number };
+export type CompanyPageDetail = CompanyPageSummary & {
+  nextName: string | null;
+  accounts: { accountId: string; name: string; closing: number; carried: number; reset: boolean }[];
+  transactions: { id: string; type: 'income' | 'expense'; amount: number; date: string; accountName: string; categoryName: string; description: string }[];
+};
+
+type LeanCompanyPage = {
+  _id: mongoose.Types.ObjectId; name: string; next_name?: string | null; start_day: string | null; end_day: string;
+  total_income: number; total_expense: number; transaction_count: number;
+  closing_accounts?: { account_id: string; name: string; balance: number }[];
+  opening_balances?: { account_id: string; balance: number }[];
+  reset_account_ids?: string[];
+};
+
+const pageSummary = (p: LeanCompanyPage): CompanyPageSummary => ({
+  id: p._id.toString(), name: p.name, startDay: p.start_day, endDay: p.end_day,
+  totalIncome: p.total_income, totalExpense: p.total_expense, transactionCount: p.transaction_count,
+});
+
+function dayWindow(startDay: string | null, endDay: string | null) {
+  const range: Record<string, Date> = {};
+  if (startDay) range.$gte = companyDayStart(startDay);
+  if (endDay) range.$lt = companyDayStart(endDay);
+  return Object.keys(range).length ? { date: range } : {};
+}
+
+export async function listCompanyPagesAction(companyId: string): Promise<{ success: boolean; current?: { name: string | null; startDay: string | null }; pages?: CompanyPageSummary[]; canManage?: boolean; error?: string }> {
+  try {
+    const user = await currentUser(); await connectDB();
+    const member = await membershipFor(companyId, user.id);
+    const rows = await CompanyPeriod.find({ company_id: objectId(companyId) }, { closing_accounts: 0, opening_balances: 0 }).sort({ end_day: -1 }).lean<LeanCompanyPage[]>();
+    return { success: true, current: { name: rows[0]?.next_name ?? null, startDay: rows[0]?.end_day ?? null }, pages: rows.map(pageSummary), canManage: canManageCompanyFinance(member.role as CompanyRole) };
+  } catch (error) { return { success: false, error: error instanceof Error ? error.message : 'Sayfalar alınamadı.' }; }
+}
+
+/** Balances each account would close the current page with, for choosing what carries over. */
+export async function getCompanyPageCarryOverAction(companyId: string): Promise<{ success: boolean; accounts?: { id: string; name: string; type: string; balance: number }[]; income?: number; expense?: number; count?: number; error?: string }> {
+  try {
+    const user = await currentUser(); await connectDB();
+    await membershipFor(companyId, user.id);
+    const cid = objectId(companyId);
+    const page = await getCurrentCompanyPage(cid);
+    const today = trDay(new Date());
+    const [accounts, txs] = await Promise.all([
+      CompanyAccount.find({ company_id: cid, is_active: true }).sort({ created_at: 1 }).lean(),
+      CompanyTransaction.find({ company_id: cid, ...dayWindow(page.startDay, today) }, { type: 1, amount: 1, account_id: 1 }).lean(),
+    ]);
+    const move = new Map<string, number>();
+    let income = 0; let expense = 0;
+    for (const t of txs) {
+      const a = numberValue(t.amount);
+      if (t.type === 'income') income += a; else expense += a;
+      move.set(t.account_id.toString(), (move.get(t.account_id.toString()) || 0) + (t.type === 'income' ? a : -a));
+    }
+    return {
+      success: true,
+      accounts: accounts.map((a) => ({ id: a._id.toString(), name: a.name, type: a.type, balance: Math.round(((page.openingByAccount.get(a._id.toString()) ?? numberValue(a.opening_balance)) + (move.get(a._id.toString()) || 0)) * 100) / 100 })),
+      income: Math.round(income * 100) / 100, expense: Math.round(expense * 100) / 100, count: txs.length,
+    };
+  } catch (error) { return { success: false, error: error instanceof Error ? error.message : 'Hesaplar alınamadı.' }; }
+}
+
+/**
+ * Archives the company's current page (up to yesterday) and opens a new one starting today.
+ * Every account's closing balance is saved; chosen accounts start the new page at 0, the rest carry over.
+ */
+export async function startNewCompanyPageAction(companyId: string, input: { name: string; nextName: string; resetAccountIds: string[] }) {
+  try {
+    const user = await currentUser(); await connectDB();
+    const member = await membershipFor(companyId, user.id);
+    if (!canManageCompanyFinance(member.role as CompanyRole)) throw new Error('Bu işlem için yetkiniz yok.');
+    const name = cleanText(input.name, 60); const nextName = cleanText(input.nextName, 60);
+    if (!name || !nextName) return { success: false, error: 'Sayfa adları gerekli.' };
+    const cid = objectId(companyId);
+    const page = await getCurrentCompanyPage(cid);
+    const today = trDay(new Date());
+    if (page.startDay && page.startDay >= today) return { success: false, error: 'Bugün zaten yeni sayfa açıldı. Yarın tekrar açabilirsin.' };
+
+    const [accounts, txs] = await Promise.all([
+      CompanyAccount.find({ company_id: cid, is_active: true }).lean(),
+      CompanyTransaction.find({ company_id: cid, ...dayWindow(page.startDay, today) }, { type: 1, amount: 1, account_id: 1 }).lean(),
+    ]);
+    const move = new Map<string, number>();
+    let income = 0; let expense = 0;
+    for (const t of txs) {
+      const a = numberValue(t.amount);
+      if (t.type === 'income') income += a; else expense += a;
+      move.set(t.account_id.toString(), (move.get(t.account_id.toString()) || 0) + (t.type === 'income' ? a : -a));
+    }
+    const resetSet = new Set((input.resetAccountIds || []).map(String));
+    const closing = accounts.map((a) => {
+      const id = a._id.toString();
+      return { account_id: id, name: a.name, balance: Math.round(((page.openingByAccount.get(id) ?? numberValue(a.opening_balance)) + (move.get(id) || 0)) * 100) / 100 };
+    });
+    await CompanyPeriod.create({
+      company_id: cid, name, next_name: nextName, start_day: page.startDay, end_day: today,
+      closing_accounts: closing,
+      opening_balances: closing.map((c) => ({ account_id: c.account_id, balance: resetSet.has(c.account_id) ? 0 : c.balance })),
+      reset_account_ids: closing.filter((c) => resetSet.has(c.account_id)).map((c) => c.account_id),
+      total_income: Math.round(income * 100) / 100, total_expense: Math.round(expense * 100) / 100, transaction_count: txs.length,
+      created_by: user.id,
+    });
+    revalidatePath('/company'); return { success: true };
+  } catch (error) { return { success: false, error: error instanceof Error ? error.message : 'Yeni sayfa açılamadı.' }; }
+}
+
+export async function getCompanyPageDetailAction(companyId: string, pageId: string): Promise<{ success: boolean; data?: CompanyPageDetail; error?: string }> {
+  try {
+    const user = await currentUser(); await connectDB();
+    await membershipFor(companyId, user.id);
+    const cid = objectId(companyId);
+    const p = await CompanyPeriod.findOne({ _id: objectId(pageId), company_id: cid }).lean<LeanCompanyPage | null>();
+    if (!p) return { success: false, error: 'Sayfa bulunamadı.' };
+    const [txs, accounts, categories] = await Promise.all([
+      CompanyTransaction.find({ company_id: cid, ...dayWindow(p.start_day, p.end_day) }).sort({ date: -1, created_at: -1 }).limit(3000).lean(),
+      CompanyAccount.find({ company_id: cid }, { name: 1 }).lean(),
+      CompanyCategory.find({ company_id: cid }, { name: 1 }).lean(),
+    ]);
+    const accName = new Map(accounts.map((a) => [a._id.toString(), a.name]));
+    const catName = new Map(categories.map((c) => [c._id.toString(), c.name]));
+    const carried = new Map((p.opening_balances || []).map((o) => [o.account_id, o.balance]));
+    const reset = new Set(p.reset_account_ids || []);
+    return {
+      success: true,
+      data: {
+        ...pageSummary(p),
+        nextName: p.next_name ?? null,
+        accounts: (p.closing_accounts || []).map((a) => ({ accountId: a.account_id, name: a.name, closing: a.balance, carried: carried.get(a.account_id) ?? a.balance, reset: reset.has(a.account_id) })),
+        transactions: txs.map((t) => ({ id: t._id.toString(), type: t.type, amount: numberValue(t.amount), date: t.date.toISOString(), accountName: accName.get(t.account_id.toString()) || 'Hesap', categoryName: catName.get(t.category_id.toString()) || 'Kategori', description: t.description || '' })),
+      },
+    };
+  } catch (error) { return { success: false, error: error instanceof Error ? error.message : 'Sayfa açılamadı.' }; }
+}
+
+export async function renameCompanyPageAction(companyId: string, pageId: string, name: string) {
+  try {
+    const user = await currentUser(); await connectDB();
+    const member = await membershipFor(companyId, user.id);
+    if (!canManageCompanyFinance(member.role as CompanyRole)) throw new Error('Bu işlem için yetkiniz yok.');
+    const clean = cleanText(name, 60);
+    if (!clean) return { success: false, error: 'Sayfa adı gerekli.' };
+    const cid = objectId(companyId);
+    if (pageId === 'current') {
+      const page = await getCurrentCompanyPage(cid);
+      if (!page.id) return { success: false, error: 'Önce bir sayfa arşivlenmeli.' };
+      await CompanyPeriod.updateOne({ _id: page.id, company_id: cid }, { $set: { next_name: clean } });
+    } else {
+      const res = await CompanyPeriod.updateOne({ _id: objectId(pageId), company_id: cid }, { $set: { name: clean } });
+      if (res.matchedCount === 0) return { success: false, error: 'Sayfa bulunamadı.' };
+    }
+    revalidatePath('/company'); return { success: true };
+  } catch (error) { return { success: false, error: error instanceof Error ? error.message : 'Ad değiştirilemedi.' }; }
 }

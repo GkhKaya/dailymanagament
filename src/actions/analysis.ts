@@ -1,6 +1,8 @@
 "use server";
 
 import mongoose from "mongoose";
+import { getCurrentHealthPeriodForUser } from "@/lib/health-period-store";
+import { logDate } from "@/lib/health-period-rules";
 import { connectDB } from "@/lib/db";
 import { auth } from "@/lib/auth";
 import { headers } from "next/headers";
@@ -148,10 +150,13 @@ export async function getHealthAnalysisAction(filter: 'week' | 'month', offset: 
     const userId = await getUserId();
     
     const { start, end } = getDateRange(filter, offset);
+    // Days before the current health page are archived; they show on the archived page instead.
+    const { startDay: pageStart } = await getCurrentHealthPeriodForUser(userId);
+    const from = pageStart && logDate(pageStart) > start ? logDate(pageStart) : start;
 
     const logs = await DailyLog.find({
       user_id: userId,
-      date: { $gte: start, $lte: end }
+      date: { $gte: from, $lte: end }
     }).sort({ date: 1 }).lean();
 
     const calorieData: any[] = [];

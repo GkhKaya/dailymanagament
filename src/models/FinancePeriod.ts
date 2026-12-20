@@ -19,6 +19,10 @@ export interface IFinancePeriod extends Document {
   total_income: number;
   total_expense: number;
   transaction_count: number;
+  next_name: string | null; // name of the page that was opened when this one was archived
+  reset_account_ids: string[]; // accounts whose balance was set to 0 at the switch (others carried over)
+  stopped_subscription_ids: string[];
+  stopped_installment_ids: string[];
   created_at: Date;
 }
 
@@ -38,6 +42,10 @@ const FinancePeriodSchema: Schema = new Schema({
   total_income: { type: Number, default: 0 },
   total_expense: { type: Number, default: 0 },
   transaction_count: { type: Number, default: 0 },
+  next_name: { type: String, default: null },
+  reset_account_ids: { type: [String], default: [] },
+  stopped_subscription_ids: { type: [String], default: [] },
+  stopped_installment_ids: { type: [String], default: [] },
 }, {
   timestamps: { createdAt: 'created_at', updatedAt: false }
 });

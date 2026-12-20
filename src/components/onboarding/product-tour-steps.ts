@@ -138,8 +138,8 @@ export const productTourSteps: ProductTourStep[] = [
   {
     title: "Sayfalar & Arşiv",
     titleEn: "Pages & Archive",
-    text: "Yeni yıl gibi temiz bir başlangıç istediğinde 'Yeni sayfa aç' de. O ana kadarki gelir-giderlerin silinmeden bir arşiv sayfasına geçer, hesap bakiyeleri 0'dan başlar. Eski sayfaları istediğin zaman buradan açıp görebilirsin.",
-    textEn: "When you want a fresh start, like a new year, choose 'Open a new page'. Everything so far moves to an archived page without being deleted and account balances restart at 0. Open old pages here whenever you need them.",
+    text: "Yeni yıl gibi temiz bir başlangıç istediğinde 'Yeni sayfa aç' de. O ana kadarki gelir-giderlerin silinmeden arşive geçer. Bakiyelerin devam etmesini, her şeyi baştan kurmayı ya da hangi hesap, abonelik ve taksitin kalacağını tek tek seçebilirsin. Hangi sayfada olduğun başlığın altında yazar; eski sayfaları buradan açıp arayabilirsin.",
+    textEn: "When you want a fresh start, like a new year, choose 'Open a new page'. Everything so far moves to the archive without being deleted. Keep balances, start from scratch, or pick which accounts, subscriptions and installments carry over. The current page shows under the title; open and search old pages here.",
     target: "finance-pages",
     mode: "finance"
   },

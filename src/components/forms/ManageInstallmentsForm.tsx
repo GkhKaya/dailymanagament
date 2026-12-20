@@ -137,7 +137,7 @@ export function ManageInstallmentsForm({
         )}
         {finished.length > 0 && (
           <details className="mt-1 text-sm text-[var(--on-surface-variant)]">
-            <summary className="cursor-pointer py-2">{isEn ? `Finished (${finished.length})` : `Biten taksitler (${finished.length})`}</summary>
+            <summary className="cursor-pointer py-2">{isEn ? `Finished / stopped (${finished.length})` : `Biten / durdurulan (${finished.length})`}</summary>
             {finished.map(i => (
               <div key={i.id} className="flex justify-between py-1.5">
                 <span>{i.name}</span><span>{money(i.totalAmount)} · {i.installmentCount} {isEn ? 'mo' : 'ay'}</span>

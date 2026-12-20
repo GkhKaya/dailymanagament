@@ -2,7 +2,7 @@
 
 import { useMemo, useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
-import { ArrowLeft, Building2, CalendarDays, Check, ChevronDown, CircleDollarSign, Landmark, Plus, ReceiptText, Send, Trash2, TrendingDown, TrendingUp, UserPlus, Users, X } from 'lucide-react';
+import { ArrowLeft, BookOpen, Building2, CalendarDays, Check, ChevronDown, CircleDollarSign, Landmark, Plus, ReceiptText, Send, Trash2, TrendingDown, TrendingUp, UserPlus, Users, X } from 'lucide-react';
 import toast from 'react-hot-toast';
 import {
   createCompanyAccountAction, createCompanyAction, createCompanyCategoryAction, deleteCompanyAction,
@@ -11,6 +11,7 @@ import {
   type CompanyWorkspaceData,
 } from '@/actions/company';
 import { filterCompanyTransactions, type CompanyPeriod } from '@/lib/company-permissions';
+import { CompanyPagesModal } from '@/components/company/CompanyPagesModal';
 
 type TransactionDraft = { id?: string; type: 'income' | 'expense'; amount: string; date: string; accountId: string; categoryId: string; description: string };
 const today = () => new Date().toISOString().slice(0, 10);
@@ -32,6 +33,7 @@ export function CompanyWorkspace({ initialData, initialError }: { initialData: C
   const [accountForm, setAccountForm] = useState({ name: '', type: 'bank' as 'cash' | 'bank' | 'other', openingBalance: '0' });
   const [categoryForm, setCategoryForm] = useState({ name: '', type: 'expense' as 'income' | 'expense' });
   const [inviteEmail, setInviteEmail] = useState('');
+  const [showPages, setShowPages] = useState(false);
 
   const active = data?.activeCompany;
   const formatMoney = (value: number) => new Intl.NumberFormat('tr-TR', { style: 'currency', currency: active?.currency || 'TRY', maximumFractionDigits: 2 }).format(value);
@@ -71,8 +73,8 @@ export function CompanyWorkspace({ initialData, initialError }: { initialData: C
   if (!data) return <main className="min-h-screen bg-[var(--background)] p-6 text-white"><p>{initialError || 'Şirket alanı yüklenemedi.'}</p></main>;
 
   return (
-    <main className="min-h-screen bg-[var(--background)] px-4 py-5 text-[var(--on-surface)] sm:px-6 lg:px-8">
-      <div className="mx-auto max-w-[1500px]">
+    <main className="min-h-screen w-full bg-[var(--background)] px-3 pt-5 pb-24 text-[var(--on-surface)] sm:px-6 sm:pt-6 lg:px-8 xl:px-10">
+      <div className="mx-auto w-full max-w-[1920px]">
         <header className="mb-6 flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-3">
             <button type="button" onClick={() => router.push('/dashboard')} aria-label="Panele dön" className="flex min-h-11 min-w-11 items-center justify-center rounded-xl border border-white/10 bg-white/5 text-white hover:bg-white/10"><ArrowLeft size={18} /></button>
@@ -88,6 +90,11 @@ export function CompanyWorkspace({ initialData, initialError }: { initialData: C
         {!active ? <section className={`${cardClass} p-10 text-center`}><Building2 size={44} className="mx-auto mb-3 text-[var(--primary)]" /><h2 className="text-xl font-bold text-white">İlk şirketini oluştur</h2><p className="mt-2 text-sm text-white/55">Gelir, gider, hesap ve ekip takibini kişisel kayıtlarından ayrı yönet.</p></section> : <>
           <section className={`${cardClass} mb-4 flex flex-wrap items-center justify-between gap-3 p-4`}><div className="flex min-w-0 items-center gap-3"><span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[var(--primary)]/15 text-[var(--primary)]"><Building2 size={22} /></span><div className="min-w-0"><p className="truncate font-bold text-white">{active.name}</p><p className="text-xs text-white/45">{active.role === 'owner' ? 'Şirket sahibi' : 'Admin'} · {active.currency}</p></div></div><label className="relative min-w-[210px]"><span className="sr-only">Aktif şirket</span><select disabled={isPending} value={active.id} onChange={(e) => refresh(e.target.value)} className={`${inputClass} appearance-none pr-10`}>{data.companies.map((company) => <option key={company.id} value={company.id}>{company.name}</option>)}</select><ChevronDown size={16} className="pointer-events-none absolute right-3 top-3.5 text-white/50" /></label></section>
 
+          <button type="button" onClick={() => setShowPages(true)} aria-label="Güncel şirket sayfası, sayfaları aç" className="mb-4 flex min-h-9 items-center gap-1.5 rounded-full border border-[var(--primary)]/30 bg-[var(--primary)]/10 px-3 text-xs font-semibold text-white hover:bg-[var(--primary)]/20">
+            <BookOpen size={13} className="text-[var(--primary)]" />
+            <span className="max-w-[200px] truncate">{data.currentPage.name || 'Güncel sayfa'}</span>
+            <span className="font-normal text-white/50">{data.currentPage.startDay ? `· ${new Date(`${data.currentPage.startDay}T12:00:00Z`).toLocaleDateString('tr-TR', { day: 'numeric', month: 'short', year: 'numeric' })}'den beri` : '· Sayfalar · Arşiv'}</span>
+          </button>
           <div className="mb-4 grid grid-cols-2 gap-3 lg:grid-cols-4"><Metric title="Gelir" value={formatMoney(totals.income)} icon={<TrendingUp size={20} />} tone="text-emerald-400" /><Metric title="Gider" value={formatMoney(totals.expense)} icon={<TrendingDown size={20} />} tone="text-red-400" /><Metric title="Net durum" value={formatMoney(totals.income - totals.expense)} icon={<CircleDollarSign size={20} />} tone={totals.income - totals.expense >= 0 ? 'text-[var(--primary)]' : 'text-red-400'} /><Metric title="Toplam bakiye" value={formatMoney(data.accounts.reduce((sum, item) => sum + item.balance, 0))} icon={<Landmark size={20} />} tone="text-sky-400" /></div>
 
           <section className={`${cardClass} mb-4 p-4`}><div className="flex flex-wrap items-center justify-between gap-3"><div className="flex items-center gap-2"><CalendarDays size={18} className="text-[var(--primary)]" /><h2 className="font-bold text-white">Dönem</h2></div><div className="flex flex-wrap gap-2">{([['week','Bu hafta'],['month','Bu ay'],['all','Tümü'],['range','Tarih aralığı']] as const).map(([value,label]) => <button key={value} onClick={() => setPeriod(value)} className={`min-h-11 rounded-xl px-3 text-sm font-semibold ${period === value ? 'bg-[var(--primary)] text-black' : 'bg-white/5 text-white/65'}`}>{label}</button>)}</div></div>{period === 'range' && <div className="mt-3 grid gap-2 sm:grid-cols-2"><input type="date" className={inputClass} value={rangeStart} onChange={(e) => setRangeStart(e.target.value)} /><input type="date" className={inputClass} value={rangeEnd} onChange={(e) => setRangeEnd(e.target.value)} /></div>}</section>
@@ -109,6 +116,7 @@ export function CompanyWorkspace({ initialData, initialError }: { initialData: C
           </div>
         </>}
       </div>
+      {showPages && active && <CompanyPagesModal companyId={active.id} formatMoney={formatMoney} onClose={() => setShowPages(false)} onChanged={() => { void refresh(active.id); }} />}
       {isPending && <div className="pointer-events-none fixed inset-x-0 top-0 z-[200] h-1 overflow-hidden bg-white/5"><div className="h-full w-1/2 animate-pulse bg-[var(--primary)]" /></div>}
     </main>
   );

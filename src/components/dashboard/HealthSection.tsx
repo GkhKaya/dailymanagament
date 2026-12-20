@@ -2,7 +2,7 @@ import React, { useState } from "react";
 import { HealthDataDTO } from "@/models/DashboardTypes";
 import { t } from "@/lib/i18n";
 import { useTranslation } from "@/hooks/useTranslation";
-import { ChevronLeft, ChevronRight, Activity, Plus, ChevronDown, ChevronUp, Download, Flame, Dumbbell, Footprints, Trash2, Pencil, Camera, Sparkles, ImageDown, Share2 } from "lucide-react";
+import { HeartPulse, ChevronLeft, ChevronRight, Activity, Plus, ChevronDown, ChevronUp, Download, Flame, Dumbbell, Footprints, Trash2, Pencil, Camera, Sparkles, ImageDown, Share2 } from "lucide-react";
 import { ExportPdfModal } from "@/components/ui/ExportPdfModal";
 import { SwipeableItem } from "@/components/ui/SwipeableItem";
 import { BottomSheet } from "@/components/ui/BottomSheet";
@@ -172,7 +172,24 @@ export function HealthSection({ data, isOverview = true, currentDate, onPrevDay,
       
       {/* Title & Navigation */}
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h2 className="text-hero text-white tracking-tight">{isEn ? "Today's Nutrition" : "Bugünkü Beslenme"}</h2>
+        <div className="flex flex-col items-start gap-1.5 min-w-0">
+          <h2 className="text-hero text-white tracking-tight">{isEn ? "Today's Nutrition" : "Bugünkü Beslenme"}</h2>
+          <button
+            type="button"
+            data-tour="health-current-page"
+            onClick={() => onOpenSheet && onOpenSheet('healthPeriods')}
+            aria-label={isEn ? "Current health page, open pages" : "Güncel sağlık sayfası, sayfaları aç"}
+            className="flex items-center gap-1.5 min-h-8 px-3 rounded-full border border-[var(--primary)]/30 bg-[var(--primary)]/10 text-xs font-semibold text-white hover:bg-[var(--primary)]/20 transition-colors cursor-pointer"
+          >
+            <HeartPulse size={13} className="text-[var(--primary)]" />
+            <span className="truncate max-w-[180px]">{data.healthPage?.name || (isEn ? "Current page" : "Güncel sayfa")}</span>
+            {data.healthPage?.startDay && (
+              <span className="font-normal text-[var(--on-surface-variant)] whitespace-nowrap">
+                · {new Date(`${data.healthPage.startDay}T12:00:00Z`).toLocaleDateString(isEn ? 'en-GB' : 'tr-TR', { day: 'numeric', month: 'short', year: 'numeric' })}{isEn ? '–' : "'den beri"}
+              </span>
+            )}
+          </button>
+        </div>
         
         <div className="flex items-center gap-[var(--space-2)]">
           {!isOverview && currentDate && (
@@ -250,6 +267,15 @@ export function HealthSection({ data, isOverview = true, currentDate, onPrevDay,
           </div>
         </div>
       </div>
+
+
+      {data.archivedHealthPage && (
+        <button type="button" onClick={() => onOpenSheet && onOpenSheet('healthPeriods')} className="w-full text-left rounded-2xl border border-amber-500/30 bg-amber-500/10 px-4 py-3 text-xs leading-5 text-amber-100 cursor-pointer hover:bg-amber-500/15">
+          {isEn
+            ? <>This day belongs to the archived page <b>{data.archivedHealthPage.name}</b>. Tap to open health pages and see its summary.</>
+            : <>Bu gün arşivdeki <b>{data.archivedHealthPage.name}</b> sayfasında. O sayfanın özetini görmek için dokun.</>}
+        </button>
+      )}
 
       {/* Main Metric Cards */}
       <div className={`grid ${isOverview ? 'grid-cols-3' : 'grid-cols-3 lg:grid-cols-5'} gap-2 md:gap-[var(--space-3)] items-stretch`}>

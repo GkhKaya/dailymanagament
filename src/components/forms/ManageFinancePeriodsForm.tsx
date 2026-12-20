@@ -1,8 +1,8 @@
 "use client";
 
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import toast from 'react-hot-toast';
-import { ArrowLeft, Archive, BookOpen, FilePlus2, Wallet } from 'lucide-react';
+import { ArrowLeft, Archive, BookOpen, CalendarClock, Check, CreditCard, FilePlus2, Pencil, Repeat, Search, Wallet } from 'lucide-react';
 import { useTranslation } from '@/hooks/useTranslation';
 import { formatCurrency } from '@/lib/i18n';
 import { LoadingSpinner } from '../ui/LoadingSpinner';
@@ -12,21 +12,36 @@ import { defaultPeriodName } from '@/lib/finance-period-rules';
 import {
   listFinancePeriodsAction,
   getFinancePeriodDetailAction,
+  getCarryOverOptionsAction,
+  renameFinancePeriodAction,
   startNewFinancePeriodAction,
+  type CarryOverOptions,
   type FinancePeriodSummary,
   type FinancePeriodDetail,
 } from '@/actions/finance-periods';
 
+type Mode = 'keep' | 'reset' | 'custom';
+
+/** Name suggested for the page being opened: next year in late December / early January, otherwise this month. */
+function suggestedNextName(now: Date, isEn: boolean): string {
+  const m = now.getMonth();
+  if (m === 11 && now.getDate() >= 15) return String(now.getFullYear() + 1);
+  if (m === 0 && now.getDate() <= 15) return String(now.getFullYear());
+  return now.toLocaleDateString(isEn ? 'en-GB' : 'tr-TR', { month: 'long', year: 'numeric' });
+}
+
+const inputClass = "w-full bg-[rgba(255,255,255,0.03)] border border-[rgba(255,255,255,0.1)] rounded-xl py-3 px-4 text-body text-white focus:outline-none focus:border-[var(--inverse-primary)]";
+
 /**
- * Finance pages: open a new page (archive everything so far and restart balances at 0)
- * and browse archived pages read-only.
+ * Finance pages: open a new page (archive the records so far; choose which balances, subscriptions and
+ * installments carry over) and browse archived pages read-only.
  */
 export function ManageFinancePeriodsForm({
   onClose,
   onStarted,
 }: {
   onClose: () => void;
-  onStarted: () => void; // a new page was opened: refresh and let the user enter new balances
+  onStarted: (needsBalances: boolean) => void; // a new page was opened; true when some balances were reset
 }) {
   const { locale, isAbroad } = useTranslation();
   const isEn = isAbroad || locale === 'en';
@@ -36,12 +51,35 @@ export function ManageFinancePeriodsForm({
   const [loaded, setLoaded] = useState(false);
   const [periods, setPeriods] = useState<FinancePeriodSummary[]>([]);
   const [currentStartedAt, setCurrentStartedAt] = useState<string | null>(null);
+  const [currentName, setCurrentName] = useState<string | null>(null);
+  const [renaming, setRenaming] = useState<{ id: string; value: string } | null>(null);
 
   const [step, setStep] = useState<'list' | 'confirm' | 'detail'>('list');
-  const [name, setName] = useState(() => defaultPeriodName(new Date(), isEn));
+  const [name, setName] = useState('');
+  const [nextName, setNextName] = useState('');
+  const [mode, setMode] = useState<Mode>('keep');
+  const [options, setOptions] = useState<CarryOverOptions | null>(null);
+  const [resetIds, setResetIds] = useState<Set<string>>(new Set());
+  const [stopSubIds, setStopSubIds] = useState<Set<string>>(new Set());
+  const [stopPlanIds, setStopPlanIds] = useState<Set<string>>(new Set());
   const [isSaving, setIsSaving] = useState(false);
+
   const [detail, setDetail] = useState<FinancePeriodDetail | null>(null);
   const [loadingDetailId, setLoadingDetailId] = useState<string | null>(null);
+  const [txFilter, setTxFilter] = useState<'all' | 'income' | 'expense'>('all');
+  const [query, setQuery] = useState('');
+
+  const load = React.useCallback(async () => {
+    const res = await listFinancePeriodsAction();
+    if (res.success) {
+      setPeriods(res.periods);
+      setCurrentStartedAt(res.currentStartedAt);
+      setCurrentName(res.currentName);
+    } else {
+      toast.error(res.error || (isEn ? 'Could not load pages.' : 'Sayfalar yüklenemedi.'));
+    }
+    setLoaded(true);
+  }, [isEn]);
 
   useEffect(() => {
     let cancelled = false;
@@ -50,6 +88,7 @@ export function ManageFinancePeriodsForm({
       if (res.success) {
         setPeriods(res.periods);
         setCurrentStartedAt(res.currentStartedAt);
+        setCurrentName(res.currentName);
       } else {
         toast.error(res.error || (isEn ? 'Could not load pages.' : 'Sayfalar yüklenemedi.'));
       }
@@ -67,24 +106,84 @@ export function ManageFinancePeriodsForm({
       return;
     }
     setDetail(res.data);
+    setTxFilter('all');
+    setQuery('');
     setStep('detail');
+  };
+
+  const openConfirm = async () => {
+    const now = new Date();
+    setName(currentName || defaultPeriodName(now, isEn));
+    setNextName(suggestedNextName(now, isEn));
+    setMode('keep');
+    setResetIds(new Set());
+    setStopSubIds(new Set());
+    setStopPlanIds(new Set());
+    setStep('confirm');
+    const res = await getCarryOverOptionsAction();
+    if (res.success && res.data) setOptions(res.data);
+    else toast.error(res.error || (isEn ? 'Could not load accounts.' : 'Hesaplar yüklenemedi.'));
+  };
+
+  const saveRename = async () => {
+    if (!renaming) return;
+    const res = await renameFinancePeriodAction(renaming.id, renaming.value);
+    if (!res.success) return toast.error(res.error || 'Hata');
+    setRenaming(null);
+    if (detail && renaming.id === detail.id) setDetail({ ...detail, name: renaming.value.trim() });
+    await load();
+  };
+
+  // What will actually happen for each mode.
+  const plan = useMemo(() => {
+    const all = options?.accounts ?? [];
+    if (mode === 'keep') return { reset: [] as string[], subs: [] as string[], plans: [] as string[] };
+    if (mode === 'reset') return { reset: all.map((a) => a.id), subs: (options?.subscriptions ?? []).map((s) => s.id), plans: (options?.installments ?? []).map((p) => p.id) };
+    return { reset: [...resetIds], subs: [...stopSubIds], plans: [...stopPlanIds] };
+  }, [mode, options, resetIds, stopSubIds, stopPlanIds]);
+
+  const toggle = (set: Set<string>, setter: (s: Set<string>) => void, id: string) => {
+    const next = new Set(set);
+    if (next.has(id)) next.delete(id); else next.add(id);
+    setter(next);
   };
 
   const startNewPage = async () => {
     setIsSaving(true);
-    const res = await startNewFinancePeriodAction({ name });
+    const res = await startNewFinancePeriodAction({
+      name,
+      nextName,
+      resetAccountIds: plan.reset,
+      stopSubscriptionIds: plan.subs,
+      stopInstallmentIds: plan.plans,
+    });
     setIsSaving(false);
     if (!res.success) {
       toast.error(res.error || (isEn ? 'Could not open a new page.' : 'Yeni sayfa açılamadı.'));
       return;
     }
+    const resetCount = res.resetCount ?? 0;
     toast.success(isEn
-      ? `"${name}" archived. Enter your current balances to start the new page.`
-      : `"${name}" arşivlendi. Yeni sayfaya başlamak için hesaplarının güncel bakiyelerini gir.`);
-    onStarted();
+      ? `"${name}" archived, "${nextName || 'new page'}" opened.${resetCount ? ' Enter the balances you reset.' : ''}`
+      : `"${name}" arşivlendi, "${nextName || 'yeni sayfa'}" açıldı.${resetCount ? ' Sıfırlanan hesapların güncel bakiyelerini gir.' : ''}`);
+    onStarted(resetCount > 0);
   };
 
+  // ── archived page ──
   if (step === 'detail' && detail) {
+    const q = query.trim().toLocaleLowerCase('tr');
+    const isIncomeTx = (t: FinancePeriodDetail['transactions'][number]) => t.type === 'income' || (t.type === 'debt_payment' && t.flow === 'in');
+    const txs = detail.transactions.filter((t) => {
+      if (txFilter === 'income' && t.type !== 'income') return false;
+      if (txFilter === 'expense' && t.type !== 'expense') return false;
+      if (!q) return true;
+      return [t.title, t.category, t.accountName].some((v) => (v || '').toLocaleLowerCase('tr').includes(q));
+    });
+    const byCategory = new Map<string, number>();
+    for (const t of detail.transactions) if (t.type === 'expense') byCategory.set(t.category || (isEn ? 'Other' : 'Diğer'), (byCategory.get(t.category || (isEn ? 'Other' : 'Diğer')) || 0) + t.amount);
+    const topCats = [...byCategory.entries()].sort((a, b) => b[1] - a[1]).slice(0, 5);
+    const maxCat = topCats[0]?.[1] || 1;
+
     return (
       <div className="flex flex-col gap-5 animate-fade-in">
         <button type="button" onClick={() => { setStep('list'); setDetail(null); }} className="self-start flex items-center gap-1.5 text-sm text-[var(--on-surface-variant)] hover:text-white cursor-pointer">
@@ -92,10 +191,31 @@ export function ManageFinancePeriodsForm({
         </button>
 
         <div>
-          <h3 className="text-xl font-bold text-white">{detail.name}</h3>
+          {renaming?.id === detail.id ? (
+            <div className="flex gap-2">
+              <input autoFocus value={renaming.value} maxLength={60} onChange={(e) => setRenaming({ id: detail.id, value: e.target.value })} onKeyDown={(e) => e.key === 'Enter' && saveRename()} className={inputClass} />
+              <button type="button" onClick={saveRename} aria-label={isEn ? 'Save name' : 'Adı kaydet'} className="min-w-11 rounded-xl bg-[var(--primary)] text-black flex items-center justify-center cursor-pointer"><Check size={18} /></button>
+            </div>
+          ) : (
+            <button type="button" onClick={() => setRenaming({ id: detail.id, value: detail.name })} className="flex items-center gap-2 text-left cursor-pointer group">
+              <h3 className="text-xl font-bold text-white">{detail.name}</h3>
+              <Pencil size={14} className="text-[var(--on-surface-variant)] group-hover:text-white" />
+            </button>
+          )}
           <p className="text-xs text-[var(--on-surface-variant)] mt-1">
             {detail.startedAt ? fmtDate(detail.startedAt) : (isEn ? 'Beginning' : 'Başlangıç')} – {fmtDate(detail.endedAt)}
+            {' · '}{isEn ? 'Archived, read-only' : 'Arşiv, sadece görüntüleme'}
           </p>
+          {(detail.nextName || detail.resetAccountIds.length > 0 || detail.stoppedSubscriptionCount + detail.stoppedInstallmentCount > 0) && (
+            <p className="text-[11px] text-[var(--on-surface-variant)] mt-1">
+              {[
+                detail.nextName ? (isEn ? `Followed by "${detail.nextName}"` : `Sonraki sayfa: "${detail.nextName}"`) : null,
+                isEn ? `${detail.resetAccountIds.length} account(s) reset` : `${detail.resetAccountIds.length} hesap sıfırlandı`,
+                detail.stoppedSubscriptionCount ? (isEn ? `${detail.stoppedSubscriptionCount} subscription(s) stopped` : `${detail.stoppedSubscriptionCount} abonelik durduruldu`) : null,
+                detail.stoppedInstallmentCount ? (isEn ? `${detail.stoppedInstallmentCount} installment(s) stopped` : `${detail.stoppedInstallmentCount} taksit durduruldu`) : null,
+              ].filter(Boolean).join(' · ')}
+            </p>
+          )}
         </div>
 
         <div className="grid grid-cols-2 gap-2">
@@ -109,33 +229,64 @@ export function ManageFinancePeriodsForm({
           </div>
         </div>
 
-        {detail.closingAccounts.length > 0 && (
+        {topCats.length > 0 && (
           <div className="flex flex-col gap-2">
-            <span className="text-caption text-[var(--on-surface-variant)] uppercase tracking-wider">{isEn ? 'Closing balances' : 'Kapanış bakiyeleri'}</span>
-            {detail.closingAccounts.map((a) => (
-              <div key={a.accountId} className="flex items-center justify-between gap-3 p-2.5 bg-white/[0.02] rounded-xl border border-white/5">
-                <div className="flex items-center gap-2.5 min-w-0">
-                  <Wallet size={15} className="text-[var(--primary)] shrink-0" />
-                  <div className="min-w-0">
-                    <p className="text-xs font-bold text-white truncate">{a.name}</p>
-                    <p className="text-[10px] text-[var(--on-surface-variant)]">{accountTypeLabel(a.type, isEn)}</p>
-                  </div>
+            <span className="text-caption text-[var(--on-surface-variant)] uppercase tracking-wider">{isEn ? 'Where the money went' : 'Para nereye gitti'}</span>
+            {topCats.map(([cat, total]) => (
+              <button key={cat} type="button" onClick={() => { setTxFilter('expense'); setQuery(cat); }} className="flex flex-col gap-1 text-left cursor-pointer">
+                <div className="flex items-center justify-between gap-2 text-xs">
+                  <span className="text-white truncate">{localizeCategoryName(cat, isEn)}</span>
+                  <span className="text-[var(--on-surface-variant)] whitespace-nowrap">{fmt(total)} · %{Math.round((total / (detail.totalExpense || 1)) * 100)}</span>
                 </div>
-                <span className="text-xs font-bold text-white whitespace-nowrap">{fmt(a.balance)}</span>
-              </div>
+                <div className="h-1.5 rounded-full bg-white/5 overflow-hidden"><div className="h-full rounded-full bg-[var(--color-expense)]/70" style={{ width: `${(total / maxCat) * 100}%` }} /></div>
+              </button>
             ))}
           </div>
         )}
 
-        <div className="flex flex-col gap-1">
-          <span className="text-caption text-[var(--on-surface-variant)] uppercase tracking-wider mb-1">
-            {isEn ? `Transactions (${detail.transactions.length})` : `İşlemler (${detail.transactions.length})`}
+        {detail.closingAccounts.length > 0 && (
+          <details className="flex flex-col gap-2">
+            <summary className="text-caption text-[var(--on-surface-variant)] uppercase tracking-wider cursor-pointer">{isEn ? `Closing balances (${detail.closingAccounts.length})` : `Kapanış bakiyeleri (${detail.closingAccounts.length})`}</summary>
+            <div className="flex flex-col gap-2 mt-2">
+              {detail.closingAccounts.map((a) => (
+                <div key={a.accountId} className="flex items-center justify-between gap-3 p-2.5 bg-white/[0.02] rounded-xl border border-white/5">
+                  <div className="flex items-center gap-2.5 min-w-0">
+                    <Wallet size={15} className="text-[var(--primary)] shrink-0" />
+                    <div className="min-w-0">
+                      <p className="text-xs font-bold text-white truncate">{a.name}</p>
+                      <p className="text-[10px] text-[var(--on-surface-variant)]">
+                        {accountTypeLabel(a.type, isEn)}
+                        {' · '}{detail.resetAccountIds.includes(a.accountId) ? (isEn ? 'reset' : 'sıfırlandı') : (isEn ? 'carried over' : 'devam etti')}
+                      </p>
+                    </div>
+                  </div>
+                  <span className="text-xs font-bold text-white whitespace-nowrap">{a.currentDebt !== null ? `-${fmt(a.currentDebt)}` : fmt(a.balance)}</span>
+                </div>
+              ))}
+            </div>
+          </details>
+        )}
+
+        <div className="flex flex-col gap-2">
+          <div className="flex gap-1.5">
+            {(['all', 'income', 'expense'] as const).map((f) => (
+              <button key={f} type="button" onClick={() => setTxFilter(f)} className={`flex-1 min-h-9 rounded-lg text-xs font-medium cursor-pointer ${txFilter === f ? 'bg-[var(--primary)] text-black' : 'bg-white/5 text-white hover:bg-white/10'}`}>
+                {f === 'all' ? (isEn ? 'All' : 'Tümü') : f === 'income' ? (isEn ? 'Income' : 'Gelir') : (isEn ? 'Expense' : 'Gider')}
+              </button>
+            ))}
+          </div>
+          <div className="relative">
+            <Search size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-[var(--on-surface-variant)]" />
+            <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder={isEn ? 'Search description, category, account' : 'Açıklama, kategori, hesap ara'} className="w-full bg-[rgba(255,255,255,0.03)] border border-[rgba(255,255,255,0.1)] rounded-xl py-2.5 pl-9 pr-3 text-sm text-white focus:outline-none focus:border-[var(--inverse-primary)]" />
+          </div>
+          <span className="text-caption text-[var(--on-surface-variant)] uppercase tracking-wider mt-1">
+            {isEn ? `Transactions (${txs.length})` : `İşlemler (${txs.length})`}
           </span>
-          {detail.transactions.length === 0 && (
-            <p className="text-sm text-[var(--on-surface-variant)] py-4 text-center">{isEn ? 'No transactions on this page.' : 'Bu sayfada işlem yok.'}</p>
+          {txs.length === 0 && (
+            <p className="text-sm text-[var(--on-surface-variant)] py-4 text-center">{isEn ? 'Nothing matches.' : 'Eşleşen işlem yok.'}</p>
           )}
-          {detail.transactions.map((t) => {
-            const isIncome = t.type === 'income' || (t.type === 'debt_payment' && t.flow === 'in');
+          {txs.map((t) => {
+            const isIncome = isIncomeTx(t);
             const isTransfer = t.type === 'transfer';
             return (
               <div key={t.id} className="flex items-center justify-between gap-3 py-2 border-b border-white/5 last:border-0">
@@ -156,35 +307,123 @@ export function ManageFinancePeriodsForm({
     );
   }
 
+  // ── open a new page ──
   if (step === 'confirm') {
+    const modes: { id: Mode; title: string; text: string }[] = [
+      { id: 'keep', title: isEn ? 'Keep balances' : 'Bakiyeler devam etsin', text: isEn ? 'Only the income/expense list starts empty. Accounts, card debts, subscriptions and installments stay as they are.' : 'Sadece gelir-gider listesi boş başlar. Hesap bakiyeleri, kart borçları, abonelik ve taksitler olduğu gibi kalır.' },
+      { id: 'reset', title: isEn ? 'Start from scratch' : 'Her şeyi baştan kur', text: isEn ? 'All balances and card debts become 0; all subscriptions and installments stop. You enter everything again.' : 'Tüm bakiyeler ve kart borçları 0 olur, tüm abonelik ve taksitler durur. Her şeyi yeniden girersin.' },
+      { id: 'custom', title: isEn ? 'Let me choose' : 'Kendim seçeyim', text: isEn ? 'Pick which accounts restart at 0 and which subscriptions and installments stop.' : 'Hangi hesapların sıfırlanacağını, hangi abonelik ve taksitlerin duracağını tek tek seç.' },
+    ];
+    const resetCount = plan.reset.length;
+    const accounts = options?.accounts ?? [];
+
+    const row = (checked: boolean, onClick: () => void, icon: React.ReactNode, title: string, sub: string, right: string, onLabel: string, offLabel: string) => (
+      <button type="button" onClick={onClick} className={`w-full flex items-center justify-between gap-3 p-2.5 rounded-xl border text-left cursor-pointer transition-colors ${checked ? 'border-amber-400/40 bg-amber-400/10' : 'border-white/5 bg-white/[0.02] hover:bg-white/[0.05]'}`}>
+        <div className="flex items-center gap-2.5 min-w-0">
+          {icon}
+          <div className="min-w-0">
+            <p className="text-xs font-bold text-white truncate">{title}</p>
+            <p className="text-[10px] text-[var(--on-surface-variant)] truncate">{sub} · {right}</p>
+          </div>
+        </div>
+        <span className={`shrink-0 text-[10px] font-bold px-2 py-1 rounded-full ${checked ? 'bg-amber-400 text-black' : 'bg-white/10 text-white'}`}>{checked ? onLabel : offLabel}</span>
+      </button>
+    );
+
     return (
       <div className="flex flex-col gap-5 animate-fade-in">
         <button type="button" onClick={() => setStep('list')} className="self-start flex items-center gap-1.5 text-sm text-[var(--on-surface-variant)] hover:text-white cursor-pointer">
           <ArrowLeft size={16} /> {isEn ? 'Back' : 'Geri'}
         </button>
-        <div className="rounded-2xl border border-amber-500/30 bg-amber-500/10 p-4 text-sm leading-6 text-amber-100">
-          <p className="font-bold mb-1">{isEn ? 'What happens' : 'Ne olacak?'}</p>
-          <ul className="list-disc pl-5 space-y-1">
-            <li>{isEn ? 'All income and expenses so far move to the archived page below. Nothing is deleted.' : 'Bugüne kadarki tüm gelir ve giderlerin aşağıdaki arşiv sayfasına taşınır. Hiçbir kayıt silinmez.'}</li>
-            <li>{isEn ? 'All account balances and credit card debts are set to 0. Their current values are saved on the archived page.' : 'Tüm hesap bakiyeleri ve kredi kartı borçları 0 olur. Şu anki değerleri arşiv sayfasına kaydedilir.'}</li>
-            <li>{isEn ? 'Debts, subscriptions and installments keep running.' : 'Borçlar, abonelikler ve taksitler aynen devam eder.'}</li>
+
+        <div className="grid grid-cols-1 gap-3">
+          <div className="flex flex-col gap-1.5">
+            <label className="text-caption text-[var(--on-surface-variant)] uppercase tracking-wider">{isEn ? 'Archive the current page as' : 'Şimdiki sayfa bu adla arşivlensin'}</label>
+            <input type="text" value={name} maxLength={60} onChange={(e) => setName(e.target.value)} className={inputClass} />
+          </div>
+          <div className="flex flex-col gap-1.5">
+            <label className="text-caption text-[var(--on-surface-variant)] uppercase tracking-wider">{isEn ? 'Name of the new page' : 'Yeni sayfanın adı'}</label>
+            <input type="text" value={nextName} maxLength={60} onChange={(e) => setNextName(e.target.value)} className={inputClass} />
+          </div>
+        </div>
+
+        <div className="flex flex-col gap-2">
+          <span className="text-caption text-[var(--on-surface-variant)] uppercase tracking-wider">{isEn ? 'What carries over?' : 'Neler devam etsin?'}</span>
+          {modes.map((m) => (
+            <button key={m.id} type="button" onClick={() => setMode(m.id)} className={`w-full text-left p-3 rounded-xl border cursor-pointer transition-colors ${mode === m.id ? 'border-[var(--primary)] bg-[var(--primary)]/10' : 'border-white/10 bg-white/[0.02] hover:bg-white/[0.05]'}`}>
+              <div className="flex items-center gap-2">
+                <span className={`w-4 h-4 rounded-full border-2 shrink-0 ${mode === m.id ? 'border-[var(--primary)] bg-[var(--primary)]' : 'border-white/30'}`} />
+                <span className="text-sm font-bold text-white">{m.title}</span>
+              </div>
+              <p className="text-[11px] leading-4 text-[var(--on-surface-variant)] mt-1 pl-6">{m.text}</p>
+            </button>
+          ))}
+        </div>
+
+        {mode === 'custom' && (
+          !options ? <div className="py-4 flex justify-center"><LoadingSpinner /></div> : (
+            <div className="flex flex-col gap-4">
+              {accounts.length > 0 && (
+                <div className="flex flex-col gap-2">
+                  <div className="flex items-center justify-between">
+                    <span className="text-caption text-[var(--on-surface-variant)] uppercase tracking-wider">{isEn ? 'Accounts' : 'Hesaplar'}</span>
+                    <button type="button" onClick={() => setResetIds(resetIds.size === accounts.length ? new Set() : new Set(accounts.map((a) => a.id)))} className="text-[11px] text-[var(--primary)] cursor-pointer">
+                      {resetIds.size === accounts.length ? (isEn ? 'Keep all' : 'Hepsi devam') : (isEn ? 'Reset all' : 'Hepsini sıfırla')}
+                    </button>
+                  </div>
+                  {accounts.map((a) => row(
+                    resetIds.has(a.id), () => toggle(resetIds, setResetIds, a.id),
+                    a.isCard ? <CreditCard size={15} className="text-[var(--primary)] shrink-0" /> : <Wallet size={15} className="text-[var(--primary)] shrink-0" />,
+                    a.name, accountTypeLabel(a.type, isEn), a.isCard ? `${isEn ? 'debt' : 'borç'} ${fmt(a.amount)}` : fmt(a.amount),
+                    isEn ? 'Reset to 0' : '0 olsun', isEn ? 'Keep' : 'Devam',
+                  ))}
+                </div>
+              )}
+              {options.subscriptions.length > 0 && (
+                <div className="flex flex-col gap-2">
+                  <span className="text-caption text-[var(--on-surface-variant)] uppercase tracking-wider">{isEn ? 'Subscriptions' : 'Abonelikler'}</span>
+                  {options.subscriptions.map((s) => row(
+                    stopSubIds.has(s.id), () => toggle(stopSubIds, setStopSubIds, s.id),
+                    <Repeat size={15} className="text-[var(--primary)] shrink-0" />,
+                    s.name, isEn ? `every month on day ${s.detail}` : `her ay ${s.detail}. gün`, fmt(s.amount),
+                    isEn ? 'Stop' : 'Dursun', isEn ? 'Keep' : 'Devam',
+                  ))}
+                </div>
+              )}
+              {options.installments.length > 0 && (
+                <div className="flex flex-col gap-2">
+                  <span className="text-caption text-[var(--on-surface-variant)] uppercase tracking-wider">{isEn ? 'Installments' : 'Taksitler'}</span>
+                  {options.installments.map((p) => row(
+                    stopPlanIds.has(p.id), () => toggle(stopPlanIds, setStopPlanIds, p.id),
+                    <CalendarClock size={15} className="text-[var(--primary)] shrink-0" />,
+                    p.name, isEn ? `${p.detail} paid` : `${p.detail} ödendi`, `${isEn ? 'left' : 'kalan'} ${fmt(p.amount)}`,
+                    isEn ? 'Stop' : 'Dursun', isEn ? 'Keep' : 'Devam',
+                  ))}
+                </div>
+              )}
+            </div>
+          )
+        )}
+
+        <div className="rounded-2xl border border-amber-500/30 bg-amber-500/10 p-4 text-xs leading-5 text-amber-100">
+          <p className="font-bold mb-1 text-sm">{isEn ? 'Summary' : 'Özet'}</p>
+          <ul className="list-disc pl-5 space-y-0.5">
+            <li>{isEn ? 'All income and expenses so far move to the archived page. Nothing is deleted; you can open it any time.' : 'Bugüne kadarki tüm gelir-giderler arşiv sayfasına geçer. Hiçbir kayıt silinmez, istediğin zaman açabilirsin.'}</li>
+            <li>{resetCount === 0
+              ? (isEn ? 'All balances and card debts carry over.' : 'Tüm bakiyeler ve kart borçları aynen devam eder.')
+              : (isEn ? `${resetCount} account(s) restart at 0; their current values are saved on the archived page.` : `${resetCount} hesap 0'dan başlar; şimdiki değerleri arşiv sayfasına kaydedilir.`)}</li>
+            {(plan.subs.length > 0 || plan.plans.length > 0) && (
+              <li>{isEn ? `${plan.subs.length} subscription(s) and ${plan.plans.length} installment(s) stop.` : `${plan.subs.length} abonelik ve ${plan.plans.length} taksit durur.`}</li>
+            )}
+            <li>{isEn ? 'Debts stay as they are.' : 'Borç ve alacaklar aynen kalır.'}</li>
           </ul>
         </div>
-        <div className="flex flex-col gap-2">
-          <label className="text-caption text-[var(--on-surface-variant)] uppercase tracking-wider">{isEn ? 'Name of the page to archive' : 'Arşivlenecek sayfanın adı'}</label>
-          <input
-            type="text"
-            value={name}
-            maxLength={60}
-            onChange={(e) => setName(e.target.value)}
-            className="w-full bg-[rgba(255,255,255,0.03)] border border-[rgba(255,255,255,0.1)] rounded-xl py-3 px-4 text-body text-white focus:outline-none focus:border-[var(--inverse-primary)]"
-          />
-        </div>
+
         <div className="flex gap-3">
           <button type="button" onClick={() => setStep('list')} className="flex-1 py-3 rounded-xl bg-[rgba(255,255,255,0.05)] hover:bg-[rgba(255,255,255,0.1)] text-white font-medium cursor-pointer">
             {isEn ? 'Cancel' : 'Vazgeç'}
           </button>
-          <button type="button" disabled={isSaving || !name.trim()} onClick={startNewPage} className="flex-[2] py-3 rounded-xl bg-[var(--primary)] text-black font-bold flex items-center justify-center cursor-pointer disabled:opacity-50">
+          <button type="button" disabled={isSaving || !name.trim() || !nextName.trim() || (mode !== 'keep' && !options)} onClick={startNewPage} className="flex-[2] py-3 rounded-xl bg-[var(--primary)] text-black font-bold flex items-center justify-center cursor-pointer disabled:opacity-50">
             {isSaving ? <LoadingSpinner size="sm" /> : (isEn ? 'Archive and open new page' : 'Arşivle ve yeni sayfa aç')}
           </button>
         </div>
@@ -192,12 +431,26 @@ export function ManageFinancePeriodsForm({
     );
   }
 
+  // ── list ──
   return (
     <div className="flex flex-col gap-5 animate-fade-in">
-      <div className="glass-card p-4 flex items-start gap-3">
+      <div className="glass-card p-4 flex items-start gap-3 border border-[var(--primary)]/30">
         <BookOpen size={18} className="text-[var(--primary)] shrink-0 mt-0.5" />
-        <div className="min-w-0">
-          <p className="text-sm font-bold text-white">{isEn ? 'Current page' : 'Güncel sayfa'}</p>
+        <div className="min-w-0 flex-1">
+          <p className="text-caption text-[var(--primary)] uppercase tracking-wider">{isEn ? 'You are on' : 'Şu an buradasın'}</p>
+          {renaming?.id === 'current' ? (
+            <div className="flex gap-2 mt-1">
+              <input autoFocus value={renaming.value} maxLength={60} onChange={(e) => setRenaming({ id: 'current', value: e.target.value })} onKeyDown={(e) => e.key === 'Enter' && saveRename()} className={inputClass} />
+              <button type="button" onClick={saveRename} aria-label={isEn ? 'Save name' : 'Adı kaydet'} className="min-w-11 rounded-xl bg-[var(--primary)] text-black flex items-center justify-center cursor-pointer"><Check size={18} /></button>
+            </div>
+          ) : (
+            <div className="flex items-center gap-2">
+              <p className="text-lg font-bold text-white truncate">{currentName || (isEn ? 'Current page' : 'Güncel sayfa')}</p>
+              {currentStartedAt && (
+                <button type="button" onClick={() => setRenaming({ id: 'current', value: currentName || '' })} aria-label={isEn ? 'Rename current page' : 'Güncel sayfanın adını değiştir'} className="min-h-9 min-w-9 flex items-center justify-center rounded-full text-[var(--on-surface-variant)] hover:text-white hover:bg-white/10 cursor-pointer"><Pencil size={14} /></button>
+              )}
+            </div>
+          )}
           <p className="text-xs text-[var(--on-surface-variant)] mt-0.5">
             {!loaded ? '…' : currentStartedAt
               ? (isEn ? `Since ${fmtDate(currentStartedAt)}` : `${fmtDate(currentStartedAt)} tarihinden beri`)
@@ -206,7 +459,7 @@ export function ManageFinancePeriodsForm({
         </div>
       </div>
 
-      <button type="button" onClick={() => { setName(defaultPeriodName(new Date(), isEn)); setStep('confirm'); }} className="w-full flex items-center justify-center gap-2 py-3 rounded-xl bg-[var(--primary)] text-black font-bold cursor-pointer hover:brightness-105">
+      <button type="button" onClick={openConfirm} className="w-full flex items-center justify-center gap-2 py-3 rounded-xl bg-[var(--primary)] text-black font-bold cursor-pointer hover:brightness-105">
         <FilePlus2 size={18} /> {isEn ? 'Open a new page' : 'Yeni sayfa aç'}
       </button>
 

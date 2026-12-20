@@ -87,7 +87,24 @@ export function FinanceSection({ data, isOverview = true, onOpenSheet, onShowAna
       
       {/* Title */}
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h2 className="text-hero text-white tracking-tight">{isEn ? "Financial Overview" : "Finansal Durum"}</h2>
+        <div className="flex flex-col items-start gap-1.5 min-w-0">
+          <h2 className="text-hero text-white tracking-tight">{isEn ? "Financial Overview" : "Finansal Durum"}</h2>
+          <button
+            type="button"
+            data-tour="finance-current-page"
+            onClick={() => onOpenSheet && onOpenSheet('financePeriods')}
+            aria-label={isEn ? "Current finance page, open pages" : "Güncel finans sayfası, sayfaları aç"}
+            className="flex items-center gap-1.5 min-h-8 px-3 rounded-full border border-[var(--primary)]/30 bg-[var(--primary)]/10 text-xs font-semibold text-white hover:bg-[var(--primary)]/20 transition-colors cursor-pointer"
+          >
+            <BookOpen size={13} className="text-[var(--primary)]" />
+            <span className="truncate max-w-[180px]">{data.currentPeriodName || (isEn ? "Current page" : "Güncel sayfa")}</span>
+            {data.currentPeriodStartedAt && (
+              <span className="font-normal text-[var(--on-surface-variant)] whitespace-nowrap">
+                · {new Date(data.currentPeriodStartedAt).toLocaleDateString(isEn ? 'en-GB' : 'tr-TR', { day: 'numeric', month: 'short', year: 'numeric' })}{isEn ? '–' : "'den beri"}
+              </span>
+            )}
+          </button>
+        </div>
         <div className="flex items-center gap-1">
           <button type="button" data-tour="finance-pdf-btn" onClick={() => setIsPdfModalOpen(true)} aria-label={isEn ? "Download finance report as PDF" : "Finans raporunu PDF olarak indir"} title={isEn ? "Download PDF Report" : "PDF Raporu İndir"} className="min-h-11 min-w-11 flex items-center justify-center rounded-full bg-[#8ec13b]/15 border border-[#8ec13b]/20 text-white transition-colors hover:bg-[#8ec13b]/25">
             <Download size={17} className="text-white" />

@@ -51,6 +51,8 @@ export interface HealthDataDTO {
   weightHistory?: { id?: string; date: string; weight: number; note?: string }[];
   hasHealthProfile?: boolean;
   isBmrCalculable?: boolean;
+  healthPage?: { name: string | null; startDay: string | null }; // current health page
+  archivedHealthPage?: { id: string; name: string } | null; // set when the shown day belongs to an archived page
 }
 
 // ── Finance Data Models ──
@@ -123,6 +125,7 @@ export interface FinanceDataDTO {
   debts: DebtInfo[];
   subscriptions: SubscriptionInfo[];
   currentPeriodStartedAt?: string | null; // start of the current finance page; earlier records are archived
+  currentPeriodName?: string | null; // name chosen for the current page, e.g. "2027"
 }
 
 // ── Stock & Portfolio Data Models ──

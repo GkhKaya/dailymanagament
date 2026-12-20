@@ -1,0 +1,62 @@
+import { DailyLog } from "@/models/DailyLog";
+import { WeightLog } from "@/models/WeightLog";
+import { HealthPeriod } from "@/models/HealthPeriod";
+import { logDate, trMidnight, type HealthDay, type HealthWeigh } from "@/lib/health-period-rules";
+
+/*
+ * Server-only helpers that take the user id explicitly.
+ * Kept out of "use server" files so clients cannot call them with someone else's id.
+ */
+
+/** The user's current health page: it starts on the day the newest archived page ended. */
+export async function getCurrentHealthPeriodForUser(userId: string): Promise<{ id: string | null; startDay: string | null; name: string | null }> {
+  const latest = await HealthPeriod.findOne({ user_id: userId }, { end_day: 1, next_name: 1 }).sort({ end_day: -1 })
+    .lean<{ _id: unknown; end_day: string; next_name?: string | null } | null>();
+  return latest ? { id: String(latest._id), startDay: latest.end_day, name: latest.next_name || null } : { id: null, startDay: null, name: null };
+}
+
+/** The archived page that holds `day`, if any. */
+export async function findHealthPeriodForDay(userId: string, day: string): Promise<{ id: string; name: string } | null> {
+  const p = await HealthPeriod.findOne(
+    { user_id: userId, end_day: { $gt: day }, $or: [{ start_day: null }, { start_day: { $lte: day } }] },
+    { name: 1 },
+  ).sort({ end_day: 1 }).lean<{ _id: unknown; name: string } | null>();
+  return p ? { id: String(p._id), name: p.name } : null;
+}
+
+type LeanLog = {
+  date: Date;
+  totals?: { calories_consumed?: number; calories_burned_exercise?: number; calories_burned_bmr?: number; protein_g?: number };
+  sleep?: { duration_minutes?: number };
+  exercises?: { duration_minutes?: number; step_count?: number }[];
+  meals?: Record<string, { food_name?: string }[]>;
+};
+
+/** Daily logs and weigh-ins in the whole days [startDay, endDay) (either bound may be open). */
+export async function loadHealthWindow(userId: string, startDay: string | null, endDay: string | null): Promise<{ days: HealthDay[]; weighs: HealthWeigh[] }> {
+  const logRange: Record<string, Date> = {};
+  const weighRange: Record<string, Date> = {};
+  if (startDay) { logRange.$gte = logDate(startDay); weighRange.$gte = trMidnight(startDay); }
+  if (endDay) { logRange.$lt = logDate(endDay); weighRange.$lt = trMidnight(endDay); }
+
+  const [logs, weights] = await Promise.all([
+    DailyLog.find({ user_id: userId, ...(Object.keys(logRange).length ? { date: logRange } : {}) }, { date: 1, totals: 1, sleep: 1, exercises: 1, meals: 1 }).sort({ date: 1 }).lean<LeanLog[]>(),
+    WeightLog.find({ user_id: userId, ...(Object.keys(weighRange).length ? { date: weighRange } : {}) }, { date: 1, weight_kg: 1 }).sort({ date: 1 }).lean<{ date: Date; weight_kg: number }[]>(),
+  ]);
+
+  const days: HealthDay[] = logs.map((l) => ({
+    day: new Date(l.date).toISOString().slice(0, 10),
+    consumed: Math.round(l.totals?.calories_consumed || 0),
+    burned: Math.round((l.totals?.calories_burned_exercise || 0) + (l.totals?.calories_burned_bmr || 0)),
+    protein: Math.round(l.totals?.protein_g || 0),
+    sleepMinutes: l.sleep?.duration_minutes || 0,
+    exerciseMinutes: (l.exercises || []).reduce((s, e) => s + (e.duration_minutes || 0), 0),
+    steps: (l.exercises || []).reduce((s, e) => s + (e.step_count || 0), 0),
+    foods: Object.values(l.meals || {}).flat().map((f) => f?.food_name || '').filter(Boolean),
+  }));
+  const weighs: HealthWeigh[] = weights.map((w) => ({
+    day: new Date(new Date(w.date).getTime() + 3 * 3600000).toISOString().slice(0, 10),
+    weight: w.weight_kg,
+  }));
+  return { days, weighs };
+}
