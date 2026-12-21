@@ -1,5 +1,5 @@
 // Gaga Tavuk QR menüsünün API'si: herkese açık menü okuma + şifreyle girilen yönetim paneli.
-// Panel şifresi GAGA_ADMIN_PASSWORD ortam değişkeninden okunur; tanımlı değilse giriş kapalıdır.
+// Panel şifresi şimdilik koda gömülü (1234); GAGA_ADMIN_PASSWORD tanımlanırsa o geçerli olur.
 import crypto from 'node:crypto';
 import { NextResponse, type NextRequest } from 'next/server';
 import type { Document } from 'mongodb';
@@ -9,7 +9,10 @@ export const dynamic = 'force-dynamic';
 
 const SESSION_HOURS = 12;
 const COOKIE = 'gagaqr_session';
-const secret = () => process.env.GAGA_SESSION_SECRET || process.env.BETTER_AUTH_SECRET || '';
+const fallbackSecret = crypto.randomBytes(32).toString('hex');
+const secret = () => process.env.GAGA_SESSION_SECRET || process.env.BETTER_AUTH_SECRET || fallbackSecret;
+// TODO: canlıda güçlü bir şifreye geçince bu varsayılanı kaldırın
+const ADMIN_PASSWORD = process.env.GAGA_ADMIN_PASSWORD || '1234';
 const secure = process.env.NODE_ENV === 'production' ? '; Secure' : '';
 
 class UserError extends Error {}
@@ -21,7 +24,7 @@ const sign = (v: string) => crypto.createHmac('sha256', `gaga:${secret()}`).upda
 
 function isAuthed(req: NextRequest) {
   const token = req.cookies.get(COOKIE)?.value;
-  if (!token || !secret()) return false;
+  if (!token) return false;
   const [exp, mac] = token.split('.');
   if (!exp || !mac || Number(exp) < Date.now()) return false;
   const expected = sign(exp);
@@ -31,8 +34,7 @@ function isAuthed(req: NextRequest) {
 const attempts = new Map<string, { n: number; until: number }>();
 
 function login(req: NextRequest, body: Document) {
-  const password = process.env.GAGA_ADMIN_PASSWORD;
-  if (!password || !secret()) return json({ error: 'Panel şifresi sunucuda ayarlanmamış.' }, 503);
+  const password = ADMIN_PASSWORD;
   const ip = req.headers.get('x-forwarded-for')?.split(',')[0].trim() || 'yerel';
   const a = attempts.get(ip) || { n: 0, until: 0 };
   if (a.until > Date.now()) return json({ error: 'Çok fazla deneme. 5 dakika sonra tekrar deneyin.' }, 429);
