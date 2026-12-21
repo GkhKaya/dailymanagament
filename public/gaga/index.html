@@ -1,0 +1,162 @@
+<!doctype html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Gaga Tavuk — Menü</title>
+  <meta name="description" content="Gaga Tavuk, Kütahya. Meşe kömüründe tavuk çevirme, ızgara köfte, kanat, şiş ve açık ayran. Güncel menü ve fiyatlar.">
+  <meta name="theme-color" content="#ee7a24">
+  <link rel="icon" href="/gaga/favicon.svg" type="image/svg+xml">
+  <link rel="preload" href="/gaga/fonts/archivo/archivo-latin-standard-normal.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="/gaga/fonts/kalam/kalam-latin-700-normal.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="/gaga/css/base.css">
+  <link rel="stylesheet" href="/gaga/css/menu.css">
+</head>
+<body>
+  <svg width="0" height="0" class="sr-only" aria-hidden="true">
+    <symbol id="i-phone" viewBox="0 0 24 24"><path d="M5 3h4l2 5-2.5 1.5a11 11 0 0 0 6 6L16 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 5a2 2 0 0 1 2-2"/></symbol>
+    <symbol id="i-pin" viewBox="0 0 24 24"><path d="M12 21s-7-6.2-7-12a7 7 0 0 1 14 0c0 5.8-7 12-7 12z"/><circle cx="12" cy="9" r="2.5"/></symbol>
+    <symbol id="i-insta" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><path d="M17.5 6.5h.01"/></symbol>
+    <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+    <symbol id="i-minus" viewBox="0 0 24 24"><path d="M5 12h14"/></symbol>
+    <symbol id="i-down" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+  </svg>
+
+  <div class="splash" id="splash">
+    <!-- Açılış: közün üstünde dönen tavuk çevirme; menü yüklendikçe tavuk kızarır -->
+    <svg class="splash__art" viewBox="0 0 240 140" aria-hidden="true">
+      <!-- duman -->
+      <path class="splash__smoke" style="--d:0s" d="M100 22c-6-8 6-12 0-20s4-12 0-18"/>
+      <path class="splash__smoke" style="--d:-0.9s" d="M124 18c-6-8 6-12 0-20s4-12 0-18"/>
+      <path class="splash__smoke" style="--d:-1.8s" d="M148 22c-6-8 6-12 0-20s4-12 0-18"/>
+      <!-- Önden görünüş: şiş ekrana doğru uzanır, ortadaki göbek sabit; tavuk ve kol onun etrafında döner -->
+      <g class="splash__spit">
+        <g class="splash__raw">
+          <ellipse cx="103" cy="40" rx="8" ry="13" transform="rotate(-28 103 40)" fill="#f2cfae" stroke="#1d140c" stroke-width="2.5"/>
+          <ellipse cx="137" cy="40" rx="8" ry="13" transform="rotate(28 137 40)" fill="#f2cfae" stroke="#1d140c" stroke-width="2.5"/>
+          <ellipse cx="92" cy="72" rx="7" ry="11" transform="rotate(35 92 72)" fill="#f2cfae" stroke="#1d140c" stroke-width="2.5"/>
+          <ellipse cx="148" cy="72" rx="7" ry="11" transform="rotate(-35 148 72)" fill="#f2cfae" stroke="#1d140c" stroke-width="2.5"/>
+          <ellipse cx="120" cy="64" rx="28" ry="25" fill="#f2cfae" stroke="#1d140c" stroke-width="3"/>
+        </g>
+        <g class="splash__roast">
+          <ellipse cx="103" cy="40" rx="8" ry="13" transform="rotate(-28 103 40)" fill="#a9501a" stroke="#1d140c" stroke-width="2.5"/>
+          <ellipse cx="137" cy="40" rx="8" ry="13" transform="rotate(28 137 40)" fill="#a9501a" stroke="#1d140c" stroke-width="2.5"/>
+          <ellipse cx="92" cy="72" rx="7" ry="11" transform="rotate(35 92 72)" fill="#a9501a" stroke="#1d140c" stroke-width="2.5"/>
+          <ellipse cx="148" cy="72" rx="7" ry="11" transform="rotate(-35 148 72)" fill="#a9501a" stroke="#1d140c" stroke-width="2.5"/>
+          <ellipse cx="120" cy="64" rx="28" ry="25" fill="#a9501a" stroke="#1d140c" stroke-width="3"/>
+        </g>
+        <circle cx="98" cy="26" r="3.5" fill="#fffdfa" stroke="#1d140c" stroke-width="2.5"/>
+        <circle cx="142" cy="26" r="3.5" fill="#fffdfa" stroke="#1d140c" stroke-width="2.5"/>
+        <path d="M104 56c6-7 18-9 28-5" fill="none" stroke="#ffe0b8" stroke-width="3" stroke-linecap="round" opacity="0.75"/>
+      </g>
+      <!-- öndeki sehpa ayakları, şişin ucunu taşır -->
+      <path d="M92 132 120 64 148 132" fill="none" stroke="#1d140c" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>
+      <!-- çevirme kolu: şişle birlikte döner -->
+      <g class="splash__spit">
+        <path d="M120 64 120 30" stroke="#1d140c" stroke-width="4" stroke-linecap="round"/>
+        <circle cx="120" cy="28" r="5" fill="#1d140c"/>
+      </g>
+      <circle cx="120" cy="64" r="6" fill="#fffdfa" stroke="#1d140c" stroke-width="3"/>
+      <!-- alevler -->
+      <path class="splash__flame" style="--d:0s" d="M94 122c-6-6-2-12 2-18 1 6 8 8 4 18z" fill="#ffd27a"/>
+      <path class="splash__flame" style="--d:-0.25s" d="M118 122c-7-7-2-14 3-20 1 7 9 9 4 20z" fill="#ffd27a"/>
+      <path class="splash__flame" style="--d:-0.5s" d="M142 122c-6-6-2-12 2-18 1 6 8 8 4 18z" fill="#ffd27a"/>
+      <!-- köz -->
+      <rect x="60" y="120" width="120" height="14" rx="7" fill="#1d140c"/>
+      <circle class="splash__ember" cx="74" cy="126" r="3" fill="#ffd27a"/>
+      <circle class="splash__ember" cx="96" cy="129" r="2.5" fill="#ff9a3c"/>
+      <circle class="splash__ember" cx="116" cy="125" r="3" fill="#ffd27a"/>
+      <circle class="splash__ember" cx="138" cy="128" r="2.5" fill="#ff9a3c"/>
+      <circle class="splash__ember" cx="160" cy="126" r="3" fill="#ffd27a"/>
+    </svg>
+    <div class="splash__bar" role="progressbar" aria-label="Menü yükleniyor" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+      <div class="splash__fill" id="splash-fill"></div>
+    </div>
+    <p class="splash__text">Tavuk közde dönüyor…</p>
+  </div>
+
+  <header class="band" id="top">
+    <div class="band__inner">
+      <a class="wordmark" href="#top" aria-label="Gaga Tavuk, başa dön">
+        <span class="wordmark__gaga" aria-hidden="true">GAGA</span>
+        <span class="wordmark__tavuk" aria-hidden="true">tavuk</span>
+      </a>
+      <a class="call" href="tel:+902742311010" data-set="tel">
+        <svg class="icon"><use href="#i-phone"/></svg>
+        <span>Ara</span>
+      </a>
+    </div>
+    <p class="band__line" data-set="tagline">Meşe kömüründe tavuk çevirme · Kütahya'nın köz lezzeti</p>
+  </header>
+
+  <nav class="tabs" aria-label="Menü bölümleri">
+    <ul class="tabs__list" id="tabs"></ul>
+  </nav>
+
+  <main id="menu" class="menu" aria-live="polite">
+    <p class="menu__loading">Menü yükleniyor…</p>
+  </main>
+
+  <section class="contact" aria-labelledby="contact-title">
+    <h2 id="contact-title" class="contact__title">Bize ulaşın</h2>
+    <ul class="contact__list">
+      <li><a class="contact__link" href="tel:+902742311010" data-set="tel">
+        <svg class="icon"><use href="#i-phone"/></svg>
+        <span><strong data-set="phone">0274 231 10 10</strong><small data-set="phoneNote">Paket ve rezervasyon</small></span>
+      </a></li>
+      <li><a class="contact__link" href="https://www.google.com/maps/search/?api=1&amp;query=Gaga+Tavuk+K%C3%BCtahya" target="_blank" rel="noopener" data-set="maps">
+        <svg class="icon"><use href="#i-pin"/></svg>
+        <span><strong>Yol tarifi</strong><small data-set="mapsNote">Google Haritalar'da aç</small></span>
+      </a></li>
+      <li><a class="contact__link" href="https://instagram.com/gagatavukkutahya" target="_blank" rel="noopener" data-set="insta">
+        <svg class="icon"><use href="#i-insta"/></svg>
+        <span><strong data-set="instaHandle">@gagatavukkutahya</strong><small>Instagram</small></span>
+      </a></li>
+    </ul>
+    <p class="signoff"><span class="hand" data-set="signoff">Afiyet olsun!</span> <span data-set="signoffNote">Günlük ve taze malzemelerle hazırlanır.</span></p>
+    <p class="updated" id="updated"></p>
+  </section>
+
+  <!-- Müşterinin kendi fişi: işaretlenen ürünler ve toplam. Sipariş değildir. -->
+  <aside class="slip" id="slip" hidden aria-label="Fişim">
+    <button class="slip__bar" id="slip-toggle" aria-expanded="false" aria-controls="slip-body">
+      <span class="slip__label">Fişim</span>
+      <span class="slip__count" id="slip-count"></span>
+      <span class="slip__total hand" id="slip-total"></span>
+      <svg class="icon slip__chev"><use href="#i-down"/></svg>
+    </button>
+    <div class="slip__body" id="slip-body" hidden>
+      <div class="slip__head">
+        <span>Gaga Tavuk</span>
+        <span>Adisyon</span>
+      </div>
+      <ol class="slip__lines" id="slip-lines"></ol>
+      <div class="slip__sum">
+        <span>Toplam</span>
+        <span class="hand" id="slip-sum"></span>
+      </div>
+      <p class="slip__note" data-set="slipNote">Bu fiş sipariş değildir. Siparişinizi garsonumuza gösterebilirsiniz.</p>
+      <button class="slip__clear" id="slip-clear" type="button">Fişi temizle</button>
+    </div>
+  </aside>
+
+  <template id="tpl-item">
+    <li class="item">
+      <div class="item__text">
+        <h3 class="item__name"></h3>
+        <p class="item__meta"></p>
+        <p class="item__desc"></p>
+      </div>
+      <div class="item__side">
+        <p class="item__price"></p>
+        <button class="jot" type="button">
+          <svg class="icon"><use href="#i-plus"/></svg>
+          <span class="jot__n hand" aria-hidden="true"></span>
+        </button>
+      </div>
+    </li>
+  </template>
+
+  <script src="/gaga/js/menu.js" type="module"></script>
+</body>
+</html>

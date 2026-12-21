@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>Gaga Tavuk — Yönetim Paneli</title>
+  <meta name="theme-color" content="#1d140c">
+  <link rel="icon" href="/gaga/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/gaga/css/base.css">
+  <link rel="stylesheet" href="/gaga/css/admin.css">
+</head>
+<body>
+  <svg width="0" height="0" class="sr-only" aria-hidden="true">
+    <symbol id="i-grip" viewBox="0 0 24 24"><path d="M9 6h.01M15 6h.01M9 12h.01M15 12h.01M9 18h.01M15 18h.01" stroke-width="3.2"/></symbol>
+    <symbol id="i-list" viewBox="0 0 24 24"><path d="M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01" /></symbol>
+    <symbol id="i-folder" viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></symbol>
+    <symbol id="i-gear" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.9 4.9 7 7M17 17l2.1 2.1M2 12h3M19 12h3M4.9 19.1 7 17M17 7l2.1-2.1"/></symbol>
+    <symbol id="i-ext" viewBox="0 0 24 24"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></symbol>
+    <symbol id="i-out" viewBox="0 0 24 24"><path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3M10 16l-4-4 4-4M6 12h10"/></symbol>
+    <symbol id="i-trash" viewBox="0 0 24 24"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></symbol>
+    <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+    <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4 4"/></symbol>
+    <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></symbol>
+    <symbol id="i-pen" viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16zM13 7l4 4"/></symbol>
+  </svg>
+
+  <form class="login" id="login" hidden>
+    <p class="login__brand"><span class="brand__gaga">GAGA</span> <span class="hand">tavuk</span></p>
+    <h1 class="login__title">Yönetim paneli</h1>
+    <label class="field">
+      <span>Şifre</span>
+      <input type="password" name="password" autocomplete="current-password" required>
+    </label>
+    <p class="form-error" id="login-error" role="alert"></p>
+    <button class="btn btn--primary" type="submit">Giriş yap</button>
+  </form>
+
+  <div class="app" id="app" hidden>
+    <aside class="side">
+      <p class="brand"><span class="brand__gaga">GAGA</span> <span class="hand">tavuk</span></p>
+      <nav class="side__nav" aria-label="Panel">
+        <a class="side__link" href="#urunler" data-view="urunler"><svg class="icon"><use href="#i-list"/></svg><span>Ürünler</span></a>
+        <a class="side__link" href="#kategoriler" data-view="kategoriler"><svg class="icon"><use href="#i-folder"/></svg><span>Kategoriler</span></a>
+        <a class="side__link" href="#ayarlar" data-view="ayarlar"><svg class="icon"><use href="#i-gear"/></svg><span>Site ayarları</span></a>
+      </nav>
+      <div class="side__foot">
+        <a class="side__link" href="/gagatavukqr" target="_blank" rel="noopener"><svg class="icon"><use href="#i-ext"/></svg><span>Siteyi görüntüle</span></a>
+        <button class="side__link" type="button" id="logout"><svg class="icon"><use href="#i-out"/></svg><span>Çıkış</span></button>
+      </div>
+    </aside>
+    <main class="main" id="view"></main>
+  </div>
+
+  <div class="drawer" id="drawer" hidden>
+    <div class="drawer__backdrop" data-close></div>
+    <section class="drawer__panel" role="dialog" aria-modal="true" aria-labelledby="drawer-title">
+      <header class="drawer__head">
+        <h2 class="drawer__title" id="drawer-title"></h2>
+        <button class="icon-btn" type="button" data-close aria-label="Kapat"><svg class="icon"><use href="#i-x"/></svg></button>
+      </header>
+      <form class="drawer__body" id="drawer-form"></form>
+      <footer class="drawer__foot" id="drawer-foot"></footer>
+    </section>
+  </div>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script src="/gaga/js/admin.js" type="module"></script>
+</body>
+</html>
