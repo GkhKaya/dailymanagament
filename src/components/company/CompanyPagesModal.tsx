@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import { lastPageDay, suggestPageNames } from '@/lib/page-names';
 import toast from 'react-hot-toast';
 import { Archive, ArrowLeft, BookOpen, Check, FilePlus2, Landmark, Pencil, Search, X } from 'lucide-react';
 import {
@@ -17,13 +18,6 @@ import { trDay } from '@/lib/weekly-summary';
 const inputClass = 'min-h-11 w-full rounded-xl border border-white/10 bg-black/25 px-3 text-sm text-white outline-none transition focus:border-[var(--primary)]';
 type Mode = 'keep' | 'reset' | 'custom';
 
-function suggestedNames(day: string): { closing: string; next: string } {
-  const y = Number(day.slice(0, 4)); const m = Number(day.slice(5, 7)); const d = Number(day.slice(8, 10));
-  if (m === 12 && d >= 15) return { closing: String(y), next: String(y + 1) };
-  if (m === 1 && d <= 15) return { closing: String(y - 1), next: String(y) };
-  const label = new Date(`${day}T12:00:00Z`).toLocaleDateString('tr-TR', { month: 'long', year: 'numeric' });
-  return { closing: label, next: label };
-}
 
 /** Company pages: archive the records so far, choose which account balances carry over, browse old pages. */
 export function CompanyPagesModal({ companyId, formatMoney, onClose, onChanged }: { companyId: string; formatMoney: (n: number) => string; onClose: () => void; onChanged: () => void }) {
@@ -62,7 +56,7 @@ export function CompanyPagesModal({ companyId, formatMoney, onClose, onChanged }
   }, [companyId]);
 
   const openConfirm = async () => {
-    const names = suggestedNames(today);
+    const names = suggestPageNames(today);
     setName(current.name || names.closing); setNextName(names.next);
     setMode('keep'); setResetIds(new Set()); setCarry(null); setStep('confirm');
     const res = await getCompanyPageCarryOverAction(companyId);
@@ -123,7 +117,7 @@ export function CompanyPagesModal({ companyId, formatMoney, onClose, onChanged }
               <h3 className="text-xl font-bold text-white">{detail.name}</h3>{canManage && <Pencil size={14} className="text-white/50 group-hover:text-white" />}
             </button>
           )}
-          <p className="mt-1 text-xs text-white/50">{detail.startDay ? fmtDay(detail.startDay) : 'Başlangıç'} – {fmtDay(detail.endDay)} · Arşiv, sadece görüntüleme{detail.nextName ? ` · Sonraki sayfa: "${detail.nextName}"` : ''}</p>
+          <p className="mt-1 text-xs text-white/50">{detail.startDay ? fmtDay(detail.startDay) : 'Başlangıç'} – {fmtDay(lastPageDay(detail.endDay))} · Arşiv, sadece görüntüleme{detail.nextName ? ` · Sonraki sayfa: "${detail.nextName}"` : ''}</p>
         </div>
         <div className="grid grid-cols-3 gap-2">
           <div className="rounded-xl bg-black/25 p-3"><p className="text-[10px] font-bold uppercase text-emerald-400">Gelir</p><p className="truncate text-sm font-bold text-white">{formatMoney(detail.totalIncome)}</p></div>
@@ -174,7 +168,7 @@ export function CompanyPagesModal({ companyId, formatMoney, onClose, onChanged }
     body = (
       <div className="flex flex-col gap-4">
         <button type="button" onClick={() => setStep('list')} className="self-start flex items-center gap-1.5 text-sm text-white/60 hover:text-white"><ArrowLeft size={16} /> Geri</button>
-        {carry && <p className="text-xs text-white/55">Kapatılacak sayfa: {current.startDay ? fmtDay(current.startDay) : 'başlangıç'} – {fmtDay(today)} · {carry.count} işlem · gelir {formatMoney(carry.income)} · gider {formatMoney(carry.expense)}</p>}
+        {carry && <p className="text-xs text-white/55">Kapatılacak sayfa: {current.startDay ? fmtDay(current.startDay) : 'başlangıç'} – {fmtDay(lastPageDay(today))} · {carry.count} işlem · gelir {formatMoney(carry.income)} · gider {formatMoney(carry.expense)}</p>}
         <label className="text-xs text-white/60">Şimdiki sayfa bu adla arşivlensin<input className={`${inputClass} mt-1`} value={name} maxLength={60} onChange={(e) => setName(e.target.value)} /></label>
         <label className="text-xs text-white/60">Yeni sayfanın adı<input className={`${inputClass} mt-1`} value={nextName} maxLength={60} onChange={(e) => setNextName(e.target.value)} /></label>
         <div className="flex flex-col gap-2">
@@ -235,7 +229,7 @@ export function CompanyPagesModal({ companyId, formatMoney, onClose, onChanged }
         {loaded && pages.length === 0 && <p className="py-4 text-center text-sm text-white/45">Henüz arşivlenmiş sayfa yok.</p>}
         {pages.map((p) => (
           <button key={p.id} type="button" disabled={loadingId !== null} onClick={() => openDetail(p.id)} className="flex items-center justify-between gap-3 rounded-xl bg-black/20 p-3.5 text-left hover:bg-white/[0.05] disabled:opacity-60">
-            <span className="flex min-w-0 items-center gap-3"><Archive size={18} className="shrink-0 text-white/40" /><span className="min-w-0"><span className="block truncate text-sm font-bold text-white">{p.name}</span><span className="block text-[11px] text-white/45">{p.startDay ? fmtDay(p.startDay) : 'Başlangıç'} – {fmtDay(p.endDay)} · {p.transactionCount} işlem</span></span></span>
+            <span className="flex min-w-0 items-center gap-3"><Archive size={18} className="shrink-0 text-white/40" /><span className="min-w-0"><span className="block truncate text-sm font-bold text-white">{p.name}</span><span className="block text-[11px] text-white/45">{p.startDay ? fmtDay(p.startDay) : 'Başlangıç'} – {fmtDay(lastPageDay(p.endDay))} · {p.transactionCount} işlem</span></span></span>
             <span className="shrink-0 text-right"><span className="block whitespace-nowrap text-xs font-bold text-emerald-400">+{formatMoney(p.totalIncome)}</span><span className="block whitespace-nowrap text-xs font-bold text-red-400">-{formatMoney(p.totalExpense)}</span></span>
           </button>
         ))}

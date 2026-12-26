@@ -9,9 +9,9 @@ import { useTranslation } from '@/hooks/useTranslation';
 import { getCurrencySymbol, formatCurrency } from '@/lib/i18n';
 
 export function ManageDebtsForm({ 
-  onClose, onSuccess, onOpenEdit, debts, accounts = []
+  onClose, onSuccess, onOpenEdit, embedded = false, debts, accounts = []
 }: { 
-  onClose: () => void, onSuccess: () => void, onOpenEdit?: (id: string) => void, debts: { id: string, personName: string, amount: number, remainingAmount: number, direction: string, dueDate: string }[],
+  onClose: () => void, onSuccess: () => void, onOpenEdit?: (id: string) => void, embedded?: boolean, debts: { id: string, personName: string, amount: number, remainingAmount: number, direction: string, dueDate: string }[],
   accounts?: { id: string; name: string; type?: string }[]
 }) {
   const [isAdding, setIsAdding] = useState(false);
@@ -90,9 +90,11 @@ export function ManageDebtsForm({
           </div>
 
           <div className="mt-2 flex gap-3">
+            {!embedded && (
             <button type="button" onClick={onClose} className="flex-1 py-3 rounded-xl bg-[rgba(255,255,255,0.05)] hover:bg-[rgba(255,255,255,0.1)] text-white font-medium transition-colors cursor-pointer">
               {isEn ? "Close" : "Kapat"}
             </button>
+            )}
             <button type="button" onClick={() => setIsAdding(true)} className="flex-[2] py-3 rounded-xl bg-orange-500 hover:bg-orange-400 text-white font-bold transition-colors flex items-center justify-center gap-2 cursor-pointer">
               <Plus size={20} />
               <span>{isEn ? "Add Debt / Receivable" : "Borç / Alacak Ekle"}</span>

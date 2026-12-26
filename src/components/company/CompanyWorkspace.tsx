@@ -1,6 +1,7 @@
 'use client';
 
 import { useMemo, useState, useTransition } from 'react';
+import { trSinceDay } from '@/lib/tr-suffix';
 import { useRouter } from 'next/navigation';
 import { ArrowLeft, BookOpen, Building2, CalendarDays, Check, ChevronDown, CircleDollarSign, Landmark, Plus, ReceiptText, Send, Trash2, TrendingDown, TrendingUp, UserPlus, Users, X } from 'lucide-react';
 import toast from 'react-hot-toast';
@@ -78,7 +79,7 @@ export function CompanyWorkspace({ initialData, initialError }: { initialData: C
         <header className="mb-6 flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-3">
             <button type="button" onClick={() => router.push('/dashboard')} aria-label="Panele dön" className="flex min-h-11 min-w-11 items-center justify-center rounded-xl border border-white/10 bg-white/5 text-white hover:bg-white/10"><ArrowLeft size={18} /></button>
-            <div><p className="text-xs font-bold uppercase tracking-[0.18em] text-[var(--primary)]">DailyM Business</p><h1 className="text-2xl font-black text-white sm:text-3xl">Şirketim</h1></div>
+            <div><p lang="en" className="text-xs font-bold uppercase tracking-[0.18em] text-[var(--primary)]">DailyM Business</p><h1 className="text-2xl font-black text-white sm:text-3xl">Şirketim</h1></div>
           </div>
           <button type="button" onClick={() => setShowCreate(true)} className="flex min-h-11 items-center gap-2 rounded-xl bg-[var(--primary)] px-4 text-sm font-bold text-black hover:bg-[var(--primary-hover)]"><Plus size={17} /> Yeni şirket</button>
         </header>
@@ -93,7 +94,7 @@ export function CompanyWorkspace({ initialData, initialError }: { initialData: C
           <button type="button" onClick={() => setShowPages(true)} aria-label="Güncel şirket sayfası, sayfaları aç" className="mb-4 flex min-h-9 items-center gap-1.5 rounded-full border border-[var(--primary)]/30 bg-[var(--primary)]/10 px-3 text-xs font-semibold text-white hover:bg-[var(--primary)]/20">
             <BookOpen size={13} className="text-[var(--primary)]" />
             <span className="max-w-[200px] truncate">{data.currentPage.name || 'Güncel sayfa'}</span>
-            <span className="font-normal text-white/50">{data.currentPage.startDay ? `· ${new Date(`${data.currentPage.startDay}T12:00:00Z`).toLocaleDateString('tr-TR', { day: 'numeric', month: 'short', year: 'numeric' })}'den beri` : '· Sayfalar · Arşiv'}</span>
+            <span className="font-normal text-white/50">{data.currentPage.startDay ? `· ${trSinceDay(data.currentPage.startDay)}` : '· Sayfalar · Arşiv'}</span>
           </button>
           <div className="mb-4 grid grid-cols-2 gap-3 lg:grid-cols-4"><Metric title="Gelir" value={formatMoney(totals.income)} icon={<TrendingUp size={20} />} tone="text-emerald-400" /><Metric title="Gider" value={formatMoney(totals.expense)} icon={<TrendingDown size={20} />} tone="text-red-400" /><Metric title="Net durum" value={formatMoney(totals.income - totals.expense)} icon={<CircleDollarSign size={20} />} tone={totals.income - totals.expense >= 0 ? 'text-[var(--primary)]' : 'text-red-400'} /><Metric title="Toplam bakiye" value={formatMoney(data.accounts.reduce((sum, item) => sum + item.balance, 0))} icon={<Landmark size={20} />} tone="text-sky-400" /></div>
 

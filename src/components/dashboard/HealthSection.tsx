@@ -1,4 +1,5 @@
 import React, { useState } from "react";
+import { trSinceDay } from '@/lib/tr-suffix';
 import { HealthDataDTO } from "@/models/DashboardTypes";
 import { t } from "@/lib/i18n";
 import { useTranslation } from "@/hooks/useTranslation";
@@ -160,11 +161,15 @@ export function HealthSection({ data, isOverview = true, currentDate, onPrevDay,
     }
   };
 
+  // Past days get a neutral title instead of "Today's Nutrition".
+  const isViewingToday = !currentDate || currentDate.toDateString() === new Date().toDateString();
+
   const formatDate = (date?: Date) => {
     if (!date) return "";
     const today = new Date();
     if (date.toDateString() === today.toDateString()) return isEn ? "Today" : "Bugün";
-    return date.toLocaleDateString(isEn ? 'en-US' : 'tr-TR', { weekday: 'short', day: 'numeric', month: 'short' });
+    // Short form ("23 Ara") so the day switcher and its buttons fit on one line on a phone.
+    return date.toLocaleDateString(isEn ? 'en-US' : 'tr-TR', { day: 'numeric', month: 'short' });
   };
 
   return (
@@ -173,7 +178,7 @@ export function HealthSection({ data, isOverview = true, currentDate, onPrevDay,
       {/* Title & Navigation */}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex flex-col items-start gap-1.5 min-w-0">
-          <h2 className="text-hero text-white tracking-tight">{isEn ? "Today's Nutrition" : "Bugünkü Beslenme"}</h2>
+          <h2 className="text-hero text-white tracking-tight">{isViewingToday ? (isEn ? "Today's Nutrition" : "Bugünkü Beslenme") : (isEn ? 'Nutrition' : 'Beslenme')}</h2>
           <button
             type="button"
             data-tour="health-current-page"
@@ -185,19 +190,19 @@ export function HealthSection({ data, isOverview = true, currentDate, onPrevDay,
             <span className="truncate max-w-[180px]">{data.healthPage?.name || (isEn ? "Current page" : "Güncel sayfa")}</span>
             {data.healthPage?.startDay && (
               <span className="font-normal text-[var(--on-surface-variant)] whitespace-nowrap">
-                · {new Date(`${data.healthPage.startDay}T12:00:00Z`).toLocaleDateString(isEn ? 'en-GB' : 'tr-TR', { day: 'numeric', month: 'short', year: 'numeric' })}{isEn ? '–' : "'den beri"}
+                · {isEn ? `since ${new Date(`${data.healthPage.startDay}T12:00:00Z`).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' })}` : trSinceDay(data.healthPage.startDay)}
               </span>
             )}
           </button>
         </div>
         
-        <div className="flex items-center gap-[var(--space-2)]">
+        <div className="flex items-center gap-1 sm:gap-[var(--space-2)]">
           {!isOverview && currentDate && (
             <>
               <button type="button" aria-label={isEn ? "Previous day" : "Önceki gün"} onClick={onPrevDay} className="min-h-11 min-w-11 flex items-center justify-center rounded-full hover:bg-[rgba(255,255,255,0.1)] transition-colors text-white">
                 <ChevronLeft size={20} />
               </button>
-              <span className="text-body font-medium text-white">{formatDate(currentDate)}</span>
+              <span className="text-body font-medium text-white whitespace-nowrap text-center">{formatDate(currentDate)}</span>
               <button type="button" aria-label={isEn ? "Next day" : "Sonraki gün"} onClick={onNextDay} className="min-h-11 min-w-11 flex items-center justify-center rounded-full hover:bg-[rgba(255,255,255,0.1)] transition-colors text-white">
                 <ChevronRight size={20} />
               </button>
@@ -270,9 +275,9 @@ export function HealthSection({ data, isOverview = true, currentDate, onPrevDay,
 
 
       {data.archivedHealthPage && (
-        <button type="button" onClick={() => onOpenSheet && onOpenSheet('healthPeriods')} className="w-full text-left rounded-2xl border border-amber-500/30 bg-amber-500/10 px-4 py-3 text-xs leading-5 text-amber-100 cursor-pointer hover:bg-amber-500/15">
+        <button type="button" onClick={() => onOpenSheet && onOpenSheet('healthPeriods', { openPageId: data.archivedHealthPage?.id })} className="w-full text-left rounded-2xl border border-amber-500/30 bg-amber-500/10 px-4 py-3 text-xs leading-5 text-amber-100 cursor-pointer hover:bg-amber-500/15">
           {isEn
-            ? <>This day belongs to the archived page <b>{data.archivedHealthPage.name}</b>. Tap to open health pages and see its summary.</>
+            ? <>This day belongs to the archived page <b>{data.archivedHealthPage.name}</b>. Tap to see its summary.</>
             : <>Bu gün arşivdeki <b>{data.archivedHealthPage.name}</b> sayfasında. O sayfanın özetini görmek için dokun.</>}
         </button>
       )}

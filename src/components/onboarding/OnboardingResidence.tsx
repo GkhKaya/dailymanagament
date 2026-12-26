@@ -442,7 +442,7 @@ export function OnboardingResidence({
             onClick={onSkip}
             className="w-full py-3 rounded-xl bg-transparent hover:bg-white/5 text-[var(--on-surface-variant)] hover:text-white font-medium text-xs transition-colors flex items-center justify-center gap-2 border border-white/10 hover:border-white/20 cursor-pointer"
           >
-            <span>{isAbroadMode ? "Skip for Now (Dashboard)" : "Şimdilik Atla (Dashboard)"}</span>
+            <span>{isAbroadMode ? "Skip for Now (Home)" : "Şimdilik Atla (Ana Sayfa)"}</span>
           </button>
         )}
       </div>

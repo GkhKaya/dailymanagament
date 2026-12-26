@@ -126,7 +126,7 @@ export function AddAccountForm({ onClose, onSuccess }: { onClose: () => void, on
               {/* Statement Day */}
               <div className="flex flex-col gap-2">
                 <label className="text-caption text-[var(--on-surface-variant)] uppercase tracking-wider truncate">
-                  {isEn ? "Statement Day" : "Hesap Kesim (Gün)"}
+                  {isEn ? "Statement Day" : "Kesim günü"}
                 </label>
                 <div className="relative">
                   <Calendar className="absolute left-4 top-1/2 -translate-y-1/2 text-[var(--on-surface-variant)]" size={18} />
@@ -145,7 +145,7 @@ export function AddAccountForm({ onClose, onSuccess }: { onClose: () => void, on
               {/* Due Day */}
               <div className="flex flex-col gap-2">
                 <label className="text-caption text-[var(--on-surface-variant)] uppercase tracking-wider truncate">
-                  {isEn ? "Due Day" : "Son Ödeme (Gün)"}
+                  {isEn ? "Due Day" : "Son ödeme günü"}
                 </label>
                 <div className="relative">
                   <CardIcon className="absolute left-4 top-1/2 -translate-y-1/2 text-[var(--on-surface-variant)]" size={18} />

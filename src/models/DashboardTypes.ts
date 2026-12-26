@@ -126,6 +126,7 @@ export interface FinanceDataDTO {
   subscriptions: SubscriptionInfo[];
   currentPeriodStartedAt?: string | null; // start of the current finance page; earlier records are archived
   currentPeriodName?: string | null; // name chosen for the current page, e.g. "2027"
+  pageSetupPending?: boolean; // the current page was opened with accounts reset and is not set up yet
 }
 
 // ── Stock & Portfolio Data Models ──

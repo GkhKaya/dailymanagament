@@ -170,7 +170,7 @@ export function ProfileView({ initialUser, financeData }: { initialUser: { name:
     if (activeSheet?.startsWith('editSubscription_')) {
       const id = activeSheet.replace('editSubscription_', '');
       const data = financeData?.subscriptions.find(s => s.id === id);
-      const subData = data ? { id: data.id, name: data.name, amount: data.amount, billingDay: new Date(data.nextBillingDate).getDate() } : undefined;
+      const subData = data ? { id: data.id, name: data.name, amount: data.amount, billingDay: Number(data.nextBillingDate.slice(8, 10)) } : undefined;
       return <EditSubscriptionForm onClose={() => setActiveSheet('subscriptions')} onSuccess={handleSuccess} initialData={subData} />;
     }
     if (activeSheet?.startsWith('editDebt_')) {

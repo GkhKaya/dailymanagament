@@ -16,6 +16,7 @@ import { User } from '@/models/User';
 import { CompanyPeriod } from '@/models/CompanyPeriod';
 import { companyDayStart, getCurrentCompanyPage } from '@/lib/company-period-store';
 import { trDay } from '@/lib/weekly-summary';
+import { closePage, nextOpenings } from '@/lib/company-page-rules';
 
 export type CompanyWorkspaceData = {
   companies: Array<{ id: string; name: string; currency: string; role: CompanyRole }>;
@@ -314,17 +315,16 @@ export async function getCompanyPageCarryOverAction(companyId: string): Promise<
       CompanyAccount.find({ company_id: cid, is_active: true }).sort({ created_at: 1 }).lean(),
       CompanyTransaction.find({ company_id: cid, ...dayWindow(page.startDay, today) }, { type: 1, amount: 1, account_id: 1 }).lean(),
     ]);
-    const move = new Map<string, number>();
-    let income = 0; let expense = 0;
-    for (const t of txs) {
-      const a = numberValue(t.amount);
-      if (t.type === 'income') income += a; else expense += a;
-      move.set(t.account_id.toString(), (move.get(t.account_id.toString()) || 0) + (t.type === 'income' ? a : -a));
-    }
+    const page2 = closePage(
+      accounts.map((a) => ({ id: a._id.toString(), name: a.name, openingBalance: numberValue(a.opening_balance) })),
+      txs.map((t) => ({ type: t.type, amount: numberValue(t.amount), accountId: t.account_id.toString() })),
+      page.openingByAccount,
+    );
+    const typeById = new Map(accounts.map((a) => [a._id.toString(), a.type]));
     return {
       success: true,
-      accounts: accounts.map((a) => ({ id: a._id.toString(), name: a.name, type: a.type, balance: Math.round(((page.openingByAccount.get(a._id.toString()) ?? numberValue(a.opening_balance)) + (move.get(a._id.toString()) || 0)) * 100) / 100 })),
-      income: Math.round(income * 100) / 100, expense: Math.round(expense * 100) / 100, count: txs.length,
+      accounts: page2.closing.map((c) => ({ id: c.account_id, name: c.name, type: typeById.get(c.account_id) || '', balance: c.balance })),
+      income: page2.income, expense: page2.expense, count: page2.count,
     };
   } catch (error) { return { success: false, error: error instanceof Error ? error.message : 'Hesaplar alınamadı.' }; }
 }
@@ -349,24 +349,16 @@ export async function startNewCompanyPageAction(companyId: string, input: { name
       CompanyAccount.find({ company_id: cid, is_active: true }).lean(),
       CompanyTransaction.find({ company_id: cid, ...dayWindow(page.startDay, today) }, { type: 1, amount: 1, account_id: 1 }).lean(),
     ]);
-    const move = new Map<string, number>();
-    let income = 0; let expense = 0;
-    for (const t of txs) {
-      const a = numberValue(t.amount);
-      if (t.type === 'income') income += a; else expense += a;
-      move.set(t.account_id.toString(), (move.get(t.account_id.toString()) || 0) + (t.type === 'income' ? a : -a));
-    }
-    const resetSet = new Set((input.resetAccountIds || []).map(String));
-    const closing = accounts.map((a) => {
-      const id = a._id.toString();
-      return { account_id: id, name: a.name, balance: Math.round(((page.openingByAccount.get(id) ?? numberValue(a.opening_balance)) + (move.get(id) || 0)) * 100) / 100 };
-    });
+    const closed = closePage(
+      accounts.map((a) => ({ id: a._id.toString(), name: a.name, openingBalance: numberValue(a.opening_balance) })),
+      txs.map((t) => ({ type: t.type, amount: numberValue(t.amount), accountId: t.account_id.toString() })),
+      page.openingByAccount,
+    );
     await CompanyPeriod.create({
       company_id: cid, name, next_name: nextName, start_day: page.startDay, end_day: today,
-      closing_accounts: closing,
-      opening_balances: closing.map((c) => ({ account_id: c.account_id, balance: resetSet.has(c.account_id) ? 0 : c.balance })),
-      reset_account_ids: closing.filter((c) => resetSet.has(c.account_id)).map((c) => c.account_id),
-      total_income: Math.round(income * 100) / 100, total_expense: Math.round(expense * 100) / 100, transaction_count: txs.length,
+      closing_accounts: closed.closing,
+      ...nextOpenings(closed.closing, (input.resetAccountIds || []).map(String)),
+      total_income: closed.income, total_expense: closed.expense, transaction_count: closed.count,
       created_by: user.id,
     });
     revalidatePath('/company'); return { success: true };

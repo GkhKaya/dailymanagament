@@ -121,23 +121,3 @@ export const logDate = (day: string) => new Date(`${day}T00:00:00Z`);
 
 /** Midnight in Türkiye: the first instant of the day, for weigh-ins stored with their time. */
 export const trMidnight = (day: string) => new Date(`${day}T00:00:00+03:00`);
-
-/** Default name for the page being archived: the year when switching around New Year, else the month. */
-export function defaultHealthPageName(day: string, isEn: boolean): string {
-  const y = Number(day.slice(0, 4));
-  const m = Number(day.slice(5, 7));
-  const d = Number(day.slice(8, 10));
-  if (m === 12 && d >= 15) return String(y);
-  if (m === 1 && d <= 15) return String(y - 1);
-  return new Date(`${day}T12:00:00Z`).toLocaleDateString(isEn ? 'en-GB' : 'tr-TR', { month: 'long', year: 'numeric' });
-}
-
-/** Default name for the new page: next year around New Year, else the month. */
-export function defaultNextHealthPageName(day: string, isEn: boolean): string {
-  const y = Number(day.slice(0, 4));
-  const m = Number(day.slice(5, 7));
-  const d = Number(day.slice(8, 10));
-  if (m === 12 && d >= 15) return String(y + 1);
-  if (m === 1 && d <= 15) return String(y);
-  return new Date(`${day}T12:00:00Z`).toLocaleDateString(isEn ? 'en-GB' : 'tr-TR', { month: 'long', year: 'numeric' });
-}

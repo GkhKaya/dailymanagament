@@ -23,6 +23,9 @@ export interface IFinancePeriod extends Document {
   reset_account_ids: string[]; // accounts whose balance was set to 0 at the switch (others carried over)
   stopped_subscription_ids: string[];
   stopped_installment_ids: string[];
+  // true: the page opened after this one still waits for the user to set its balances (accounts were reset).
+  // Missing on pages archived before this field existed.
+  setup_pending?: boolean;
   created_at: Date;
 }
 
@@ -46,6 +49,7 @@ const FinancePeriodSchema: Schema = new Schema({
   reset_account_ids: { type: [String], default: [] },
   stopped_subscription_ids: { type: [String], default: [] },
   stopped_installment_ids: { type: [String], default: [] },
+  setup_pending: { type: Boolean },
 }, {
   timestamps: { createdAt: 'created_at', updatedAt: false }
 });

@@ -2,13 +2,15 @@
 
 import React, { useEffect, useState } from 'react';
 import toast from 'react-hot-toast';
+import { useRouter } from 'next/navigation';
 import { BookOpen, CalendarClock, CreditCard, Dumbbell, Flame, HeartPulse, Repeat, Scale, Utensils, Wallet } from 'lucide-react';
 import { BottomSheet } from '@/components/ui/BottomSheet';
 import { LoadingSpinner } from '@/components/ui/LoadingSpinner';
 import { formatCurrency } from '@/lib/i18n';
 import { accountTypeLabel } from '@/lib/account-labels';
 import { trDay } from '@/lib/weekly-summary';
-import { defaultHealthPageName, defaultNextHealthPageName } from '@/lib/health-period-rules';
+import { sentence, suggestPageNames } from '@/lib/page-names';
+import { trSinceDay } from '@/lib/tr-suffix';
 import { getCarryOverOptionsAction, listFinancePeriodsAction, startNewFinancePeriodAction, type CarryOverOptions } from '@/actions/finance-periods';
 import { getHealthCarryOverAction, listHealthPeriodsAction, startNewHealthPeriodAction, type HealthCarryOver, type HealthChoices } from '@/actions/health-periods';
 
@@ -24,6 +26,7 @@ const inputClass = "w-full bg-[rgba(255,255,255,0.03)] border border-[rgba(255,2
  * carries over. Company pages are shared with a team, so they stay on the company screen.
  */
 export function AllPagesCard({ isEn = false, locale, isAbroad }: { isEn?: boolean; locale: string; isAbroad: boolean }) {
+  const router = useRouter();
   const fmt = (v: number) => formatCurrency(v, locale, isAbroad);
   const loc = isEn ? 'en-GB' : 'tr-TR';
   const fmtDate = (d: string) => new Date(d.length === 10 ? `${d}T12:00:00Z` : d).toLocaleDateString(loc, { day: 'numeric', month: 'short', year: 'numeric' });
@@ -66,8 +69,10 @@ export function AllPagesCard({ isEn = false, locale, isAbroad }: { isEn?: boolea
   const healthOpenedToday = health?.since === today;
 
   const start = async () => {
-    setName(defaultHealthPageName(today, isEn));
-    setNextName(defaultNextHealthPageName(today, isEn));
+    const names = suggestPageNames(today, isEn);
+    // Archive under the name the current pages already carry (e.g. "2026"), else the suggestion.
+    setName(finance?.name || health?.name || names.closing);
+    setNextName(names.next);
     setDoFinance(true); setDoHealth(!healthOpenedToday);
     setFMode('keep'); setHMode('keep');
     setResetIds(new Set()); setStopSubs(new Set()); setStopPlans(new Set()); setHCustom(KEEP_HEALTH);
@@ -89,6 +94,7 @@ export function AllPagesCard({ isEn = false, locale, isAbroad }: { isEn?: boolea
     setSaving(true);
     const done: string[] = [];
     const failed: string[] = [];
+    let walletReset = false;
     if (doHealth) {
       // Health first: it is the one that can refuse (one page per day), so nothing is half-done on the wallet side.
       const r = await startNewHealthPeriodAction({ name, nextName, choices: healthChoices });
@@ -97,12 +103,14 @@ export function AllPagesCard({ isEn = false, locale, isAbroad }: { isEn?: boolea
     if (doFinance) {
       const p = financePlan();
       const r = await startNewFinancePeriodAction({ name, nextName, resetAccountIds: p.reset, stopSubscriptionIds: p.subs, stopInstallmentIds: p.plans });
-      if (r.success) done.push(isEn ? 'Wallet' : 'Cüzdan'); else failed.push(`${isEn ? 'Wallet' : 'Cüzdan'}: ${r.error}`);
+      if (r.success) { done.push(isEn ? 'Wallet' : 'Cüzdan'); walletReset = (r.resetCount ?? 0) > 0; } else failed.push(`${isEn ? 'Wallet' : 'Cüzdan'}: ${r.error}`);
     }
     setSaving(false);
     if (done.length) toast.success(isEn ? `"${nextName}" opened for ${done.join(' and ')}.` : `${done.join(' ve ')} için "${nextName}" açıldı.`);
     failed.forEach((f) => toast.error(f));
     if (!failed.length) setOpen(false);
+    // Accounts were reset: go straight to the dashboard, where the new page asks for its balances.
+    if (walletReset) { router.push('/dashboard#overview'); return; }
     await loadCurrent();
   };
 
@@ -114,8 +122,8 @@ export function AllPagesCard({ isEn = false, locale, isAbroad }: { isEn?: boolea
     </div>
   );
 
-  const toggleRow = (on: boolean, onClick: () => void, icon: React.ReactNode, title: string, sub: string, onLabel: string, offLabel: string) => (
-    <button type="button" onClick={onClick} className={`w-full flex items-center justify-between gap-3 p-2.5 rounded-xl border text-left cursor-pointer ${on ? 'border-amber-400/40 bg-amber-400/10' : 'border-white/5 bg-white/[0.02] hover:bg-white/[0.05]'}`}>
+  const toggleRow = (key: string, on: boolean, onClick: () => void, icon: React.ReactNode, title: string, sub: string, onLabel: string, offLabel: string) => (
+    <button key={key} type="button" onClick={onClick} className={`w-full flex items-center justify-between gap-3 p-2.5 rounded-xl border text-left cursor-pointer ${on ? 'border-amber-400/40 bg-amber-400/10' : 'border-white/5 bg-white/[0.02] hover:bg-white/[0.05]'}`}>
       <span className="flex items-center gap-2.5 min-w-0">{icon}<span className="min-w-0"><span className="block text-xs font-bold text-white truncate">{title}</span><span className="block text-[10px] text-[var(--on-surface-variant)] truncate">{sub}</span></span></span>
       <span className={`shrink-0 text-[10px] font-bold px-2 py-1 rounded-full ${on ? 'bg-amber-400 text-black' : 'bg-white/10 text-white'}`}>{on ? onLabel : offLabel}</span>
     </button>
@@ -156,7 +164,7 @@ export function AllPagesCard({ isEn = false, locale, isAbroad }: { isEn?: boolea
             <div className="min-w-0">
               <p className="text-[10px] uppercase tracking-wider text-[var(--on-surface-variant)]">{row.label}</p>
               <p className="text-sm font-bold text-white truncate">{row.cur ? (row.cur.name || (isEn ? 'Current page' : 'Güncel sayfa')) : '…'}</p>
-              {row.cur?.since && <p className="text-[10px] text-[var(--on-surface-variant)]">{isEn ? 'since ' : ''}{fmtDate(row.cur.since)}{isEn ? '' : "'den beri"}</p>}
+              {row.cur?.since && <p className="text-[10px] text-[var(--on-surface-variant)]">{isEn ? `since ${fmtDate(row.cur.since)}` : trSinceDay(row.cur.since.length === 10 ? row.cur.since : trDay(new Date(row.cur.since)))}</p>}
             </div>
           </div>
         ))}
@@ -190,14 +198,14 @@ export function AllPagesCard({ isEn = false, locale, isAbroad }: { isEn?: boolea
                 </p>
                 {fMode === 'custom' && (!fOptions ? <div className="py-3 flex justify-center"><LoadingSpinner /></div> : (
                   <div className="flex flex-col gap-2">
-                    {fOptions.accounts.map((a) => toggleRow(resetIds.has(a.id), () => flip(resetIds, setResetIds, a.id),
+                    {fOptions.accounts.map((a) => toggleRow(`a-${a.id}`, resetIds.has(a.id), () => flip(resetIds, setResetIds, a.id),
                       a.isCard ? <CreditCard size={15} className="text-[var(--primary)] shrink-0" /> : <Wallet size={15} className="text-[var(--primary)] shrink-0" />,
                       a.name, `${accountTypeLabel(a.type, isEn)} · ${a.isCard ? `${isEn ? 'debt' : 'borç'} ${fmt(a.amount)}` : fmt(a.amount)}`,
                       isEn ? 'Reset to 0' : '0 olsun', isEn ? 'Keep' : 'Devam'))}
-                    {fOptions.subscriptions.map((s) => toggleRow(stopSubs.has(s.id), () => flip(stopSubs, setStopSubs, s.id),
+                    {fOptions.subscriptions.map((s) => toggleRow(`s-${s.id}`, stopSubs.has(s.id), () => flip(stopSubs, setStopSubs, s.id),
                       <Repeat size={15} className="text-[var(--primary)] shrink-0" />, s.name, `${isEn ? 'subscription' : 'abonelik'} · ${fmt(s.amount)}`,
                       isEn ? 'Stop' : 'Dursun', isEn ? 'Keep' : 'Devam'))}
-                    {fOptions.installments.map((p) => toggleRow(stopPlans.has(p.id), () => flip(stopPlans, setStopPlans, p.id),
+                    {fOptions.installments.map((p) => toggleRow(`p-${p.id}`, stopPlans.has(p.id), () => flip(stopPlans, setStopPlans, p.id),
                       <CalendarClock size={15} className="text-[var(--primary)] shrink-0" />, p.name, `${isEn ? 'installment' : 'taksit'} ${p.detail} · ${isEn ? 'left' : 'kalan'} ${fmt(p.amount)}`,
                       isEn ? 'Stop' : 'Dursun', isEn ? 'Keep' : 'Devam'))}
                   </div>
@@ -237,12 +245,12 @@ export function AllPagesCard({ isEn = false, locale, isAbroad }: { isEn?: boolea
             <p className="font-bold mb-1 text-sm">{isEn ? 'Summary' : 'Özet'}</p>
             <ul className="list-disc pl-5 space-y-0.5">
               {doFinance && <li>{isEn ? `Wallet: records so far are archived as "${name}". ${fp.reset.length} account(s) reset, ${fp.subs.length} subscription(s) and ${fp.plans.length} installment(s) stop.` : `Cüzdan: bugüne kadarki kayıtlar "${name}" olarak arşivlenir. ${fp.reset.length} hesap sıfırlanır, ${fp.subs.length} abonelik ve ${fp.plans.length} taksit durur.`}</li>}
-              {doHealth && <li>{isEn ? `Health: days up to yesterday are archived as "${name}".` : `Sağlık: düne kadarki günler "${name}" olarak arşivlenir.`} {[
+              {doHealth && <li>{isEn ? `Health: days up to yesterday are archived as "${name}".` : `Sağlık: düne kadarki günler "${name}" olarak arşivlenir.`} {sentence([
                 healthChoices.goals === 'reset' ? (isEn ? 'weight goal cleared' : 'kilo hedefi silinir') : null,
                 healthChoices.calorieGoal === 'reset' ? (isEn ? 'calorie goal automatic' : 'kalori hedefi otomatiğe döner') : null,
                 healthChoices.workout === 'clear' ? (isEn ? 'program emptied' : 'program boşalır') : healthChoices.workout === 'progress' ? (isEn ? 'sets unticked' : 'setler sıfırlanır') : null,
                 healthChoices.savedFoods === 'clear' ? (isEn ? 'saved foods cleared' : 'kayıtlı yemekler temizlenir') : null,
-              ].filter(Boolean).join(', ') || (isEn ? 'everything else stays.' : 'geri kalan her şey kalır.')}</li>}
+              ], isEn ? 'en' : 'tr') || (isEn ? 'Everything else stays' : 'Geri kalan her şey kalır')}.</li>}
               <li>{isEn ? 'Nothing is deleted; archived pages can be opened any time.' : 'Hiçbir kayıt silinmez; arşiv sayfaları her zaman açılabilir.'}</li>
             </ul>
           </div>

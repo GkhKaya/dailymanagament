@@ -8,7 +8,8 @@ import { formatCurrency } from '@/lib/i18n';
 import { LoadingSpinner } from '../ui/LoadingSpinner';
 import { accountTypeLabel } from '@/lib/account-labels';
 import { localizeCategoryName } from '@/lib/category-helpers';
-import { defaultPeriodName } from '@/lib/finance-period-rules';
+import { suggestPageNames } from '@/lib/page-names';
+import { trDay } from '@/lib/weekly-summary';
 import {
   listFinancePeriodsAction,
   getFinancePeriodDetailAction,
@@ -22,13 +23,6 @@ import {
 
 type Mode = 'keep' | 'reset' | 'custom';
 
-/** Name suggested for the page being opened: next year in late December / early January, otherwise this month. */
-function suggestedNextName(now: Date, isEn: boolean): string {
-  const m = now.getMonth();
-  if (m === 11 && now.getDate() >= 15) return String(now.getFullYear() + 1);
-  if (m === 0 && now.getDate() <= 15) return String(now.getFullYear());
-  return now.toLocaleDateString(isEn ? 'en-GB' : 'tr-TR', { month: 'long', year: 'numeric' });
-}
 
 const inputClass = "w-full bg-[rgba(255,255,255,0.03)] border border-[rgba(255,255,255,0.1)] rounded-xl py-3 px-4 text-body text-white focus:outline-none focus:border-[var(--inverse-primary)]";
 
@@ -112,9 +106,9 @@ export function ManageFinancePeriodsForm({
   };
 
   const openConfirm = async () => {
-    const now = new Date();
-    setName(currentName || defaultPeriodName(now, isEn));
-    setNextName(suggestedNextName(now, isEn));
+    const names = suggestPageNames(trDay(new Date()), isEn);
+    setName(currentName || names.closing);
+    setNextName(names.next);
     setMode('keep');
     setResetIds(new Set());
     setStopSubIds(new Set());
@@ -317,8 +311,8 @@ export function ManageFinancePeriodsForm({
     const resetCount = plan.reset.length;
     const accounts = options?.accounts ?? [];
 
-    const row = (checked: boolean, onClick: () => void, icon: React.ReactNode, title: string, sub: string, right: string, onLabel: string, offLabel: string) => (
-      <button type="button" onClick={onClick} className={`w-full flex items-center justify-between gap-3 p-2.5 rounded-xl border text-left cursor-pointer transition-colors ${checked ? 'border-amber-400/40 bg-amber-400/10' : 'border-white/5 bg-white/[0.02] hover:bg-white/[0.05]'}`}>
+    const row = (key: string, checked: boolean, onClick: () => void, icon: React.ReactNode, title: string, sub: string, right: string, onLabel: string, offLabel: string) => (
+      <button key={key} type="button" onClick={onClick} className={`w-full flex items-center justify-between gap-3 p-2.5 rounded-xl border text-left cursor-pointer transition-colors ${checked ? 'border-amber-400/40 bg-amber-400/10' : 'border-white/5 bg-white/[0.02] hover:bg-white/[0.05]'}`}>
         <div className="flex items-center gap-2.5 min-w-0">
           {icon}
           <div className="min-w-0">
@@ -372,7 +366,7 @@ export function ManageFinancePeriodsForm({
                     </button>
                   </div>
                   {accounts.map((a) => row(
-                    resetIds.has(a.id), () => toggle(resetIds, setResetIds, a.id),
+                    `a-${a.id}`, resetIds.has(a.id), () => toggle(resetIds, setResetIds, a.id),
                     a.isCard ? <CreditCard size={15} className="text-[var(--primary)] shrink-0" /> : <Wallet size={15} className="text-[var(--primary)] shrink-0" />,
                     a.name, accountTypeLabel(a.type, isEn), a.isCard ? `${isEn ? 'debt' : 'borç'} ${fmt(a.amount)}` : fmt(a.amount),
                     isEn ? 'Reset to 0' : '0 olsun', isEn ? 'Keep' : 'Devam',
@@ -383,7 +377,7 @@ export function ManageFinancePeriodsForm({
                 <div className="flex flex-col gap-2">
                   <span className="text-caption text-[var(--on-surface-variant)] uppercase tracking-wider">{isEn ? 'Subscriptions' : 'Abonelikler'}</span>
                   {options.subscriptions.map((s) => row(
-                    stopSubIds.has(s.id), () => toggle(stopSubIds, setStopSubIds, s.id),
+                    `s-${s.id}`, stopSubIds.has(s.id), () => toggle(stopSubIds, setStopSubIds, s.id),
                     <Repeat size={15} className="text-[var(--primary)] shrink-0" />,
                     s.name, isEn ? `every month on day ${s.detail}` : `her ay ${s.detail}. gün`, fmt(s.amount),
                     isEn ? 'Stop' : 'Dursun', isEn ? 'Keep' : 'Devam',
@@ -394,7 +388,7 @@ export function ManageFinancePeriodsForm({
                 <div className="flex flex-col gap-2">
                   <span className="text-caption text-[var(--on-surface-variant)] uppercase tracking-wider">{isEn ? 'Installments' : 'Taksitler'}</span>
                   {options.installments.map((p) => row(
-                    stopPlanIds.has(p.id), () => toggle(stopPlanIds, setStopPlanIds, p.id),
+                    `p-${p.id}`, stopPlanIds.has(p.id), () => toggle(stopPlanIds, setStopPlanIds, p.id),
                     <CalendarClock size={15} className="text-[var(--primary)] shrink-0" />,
                     p.name, isEn ? `${p.detail} paid` : `${p.detail} ödendi`, `${isEn ? 'left' : 'kalan'} ${fmt(p.amount)}`,
                     isEn ? 'Stop' : 'Dursun', isEn ? 'Keep' : 'Devam',

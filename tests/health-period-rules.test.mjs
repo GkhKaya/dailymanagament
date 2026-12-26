@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { summarizeHealth, monthlyBreakdown, topFoods, laterDay, defaultHealthPageName, defaultNextHealthPageName } from '../src/lib/health-period-rules.ts';
+import { summarizeHealth, monthlyBreakdown, topFoods, laterDay } from '../src/lib/health-period-rules.ts';
 
 const day = (d, extra = {}) => ({ day: d, consumed: 0, burned: 0, protein: 0, sleepMinutes: 0, exerciseMinutes: 0, steps: 0, foods: [], ...extra });
 
@@ -46,11 +46,3 @@ test('top foods count each food once per day, ignoring case', () => {
   assert.deepEqual(t, [{ name: 'Ekmek', days: 2 }, { name: 'Yumurta', days: 2 }]); // ties: alphabetical
 });
 
-test('later day and default names', () => {
-  assert.equal(laterDay(null, '2026-12-01'), '2026-12-01');
-  assert.equal(laterDay('2027-01-01', '2026-12-01'), '2027-01-01');
-  assert.equal(defaultHealthPageName('2026-12-28', false), '2026');
-  assert.equal(defaultNextHealthPageName('2026-12-28', false), '2027');
-  assert.equal(defaultHealthPageName('2027-01-03', false), '2026');
-  assert.equal(defaultNextHealthPageName('2027-01-03', false), '2027');
-});

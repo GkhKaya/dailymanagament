@@ -19,6 +19,7 @@ import { LoadingSpinner } from "@/components/ui/LoadingSpinner";
 import { VoiceAssistantFAB } from '@/components/assistant/VoiceAssistantFAB';
 import { PullToRefresh } from "@/components/ui/PullToRefresh";
 import { ProductTour } from "@/components/onboarding/ProductTour";
+import { PageSetupScreen } from "@/components/dashboard/PageSetupScreen";
 
 // Performans optimizasyonu: Ağır formları ve analiz sayfalarını sadece ihtiyaç anında (tıklandığında) yüklenecek şekilde (Lazy Load) ayırıyoruz.
 const HealthAnalysis = dynamic(() => import("@/components/dashboard/HealthAnalysis").then(m => m.HealthAnalysis), { ssr: false });
@@ -90,6 +91,14 @@ export function DashboardView() {
     router.push('/');
   };
 
+  // Switching tabs (tab bar, phone back button, #hash link) closes any open sheet instead of leaving it
+  // floating over the new tab.
+  const [sheetMode, setSheetMode] = useState(mode);
+  if (sheetMode !== mode) {
+    setSheetMode(mode);
+    if (activeSheet) setActiveSheet(null);
+  }
+
   const handleSuccess = () => {
     setActiveSheet(null);
     setSheetPayload(null);
@@ -107,6 +116,9 @@ export function DashboardView() {
   };
 
   return (
+    <>
+    {/* A wallet page opened with "start over" asks for its balances before the dashboard is used. */}
+    {financeData?.pageSetupPending && <PageSetupScreen data={financeData} isEn={isEn} onRefresh={refreshData} />}
     <PullToRefresh onRefresh={handlePullRefresh}>
       <div className="min-h-screen bg-[var(--background)] text-[var(--on-surface)] flex flex-col font-sans relative selection:bg-[var(--primary)] selection:text-black">
         <a className="skip-link" href="#main-content">{isEn ? "Skip to main content" : "Ana içeriğe geç"}</a>
@@ -374,15 +386,16 @@ export function DashboardView() {
                 healthData={healthData} 
                 currentDate={currentDate} 
               />
-              <VoiceAssistantFAB onSuccess={refreshData} currentDate={localDateStr} />
+              {!financeData?.pageSetupPending && <VoiceAssistantFAB onSuccess={refreshData} currentDate={localDateStr} />}
             </>
           );
         })()}
-        {showProductTour && <ProductTour onFinish={() => setShowProductTour(false)} onChangeMode={setMode} />}
+        {showProductTour && !financeData?.pageSetupPending && <ProductTour onFinish={() => setShowProductTour(false)} onChangeMode={setMode} />}
         
         {/* ── Residence & Language Onboarding Modal ── */}
         <ResidenceOnboardingModal onComplete={() => refreshData()} />
       </div>
     </PullToRefresh>
+    </>
   );
 }

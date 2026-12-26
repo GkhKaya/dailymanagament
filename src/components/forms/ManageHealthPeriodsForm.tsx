@@ -6,7 +6,8 @@ import { Archive, ArrowLeft, Check, Dumbbell, FilePlus2, Flame, HeartPulse, Moon
 import { useTranslation } from '@/hooks/useTranslation';
 import { LoadingSpinner } from '../ui/LoadingSpinner';
 import { trDay } from '@/lib/weekly-summary';
-import { defaultHealthPageName, defaultNextHealthPageName, type HealthPageStats } from '@/lib/health-period-rules';
+import { type HealthPageStats } from '@/lib/health-period-rules';
+import { lastPageDay, sentence, suggestPageNames } from '@/lib/page-names';
 import {
   getHealthCarryOverAction,
   getHealthPeriodDetailAction,
@@ -30,7 +31,8 @@ const RESET_ALL: HealthChoices = { goals: 'reset', calorieGoal: 'reset', workout
  * Health pages: open a new page (archive the days so far; choose whether goals, the workout program and
  * saved foods carry over) and browse archived pages, restoring what was reset.
  */
-export function ManageHealthPeriodsForm({ onClose, onChanged }: { onClose: () => void; onChanged: () => void }) {
+/** openPageId: open that archived page's summary straight away (e.g. from the "this day is archived" banner). */
+export function ManageHealthPeriodsForm({ onClose, onChanged, openPageId }: { onClose: () => void; onChanged: () => void; openPageId?: string }) {
   const { locale, isAbroad } = useTranslation();
   const isEn = isAbroad || locale === 'en';
   const loc = isEn ? 'en-GB' : 'tr-TR';
@@ -73,6 +75,10 @@ export function ManageHealthPeriodsForm({ onClose, onChanged }: { onClose: () =>
   useEffect(() => {
     let cancelled = false;
     listHealthPeriodsAction().then((res) => { if (!cancelled) applyList(res); });
+    if (openPageId) getHealthPeriodDetailAction(openPageId).then((res) => {
+      if (cancelled || !res.success || !res.data) return;
+      setDetail(res.data); setTab('summary'); setQuery(''); setStep('detail');
+    });
     return () => { cancelled = true; };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -82,8 +88,9 @@ export function ManageHealthPeriodsForm({ onClose, onChanged }: { onClose: () =>
   const openedToday = currentStartDay === today;
 
   const openConfirm = async () => {
-    setName(currentName || defaultHealthPageName(today, isEn));
-    setNextName(defaultNextHealthPageName(today, isEn));
+    const names = suggestPageNames(today, isEn);
+    setName(currentName || names.closing);
+    setNextName(names.next);
     setMode('keep');
     setCustom(KEEP_ALL);
     setCarry(null);
@@ -198,7 +205,7 @@ export function ManageHealthPeriodsForm({ onClose, onChanged }: { onClose: () =>
             </button>
           )}
           <p className="text-xs text-[var(--on-surface-variant)] mt-1">
-            {detail.startDay ? fmtDay(detail.startDay) : (isEn ? 'Beginning' : 'Başlangıç')} – {fmtDay(detail.endDay)} · {isEn ? 'Archived' : 'Arşiv'}
+            {detail.startDay ? fmtDay(detail.startDay) : (isEn ? 'Beginning' : 'Başlangıç')} – {fmtDay(lastPageDay(detail.endDay))} · {isEn ? 'Archived' : 'Arşiv'}
           </p>
           {(detail.nextName || resetNotes.length > 0) && (
             <p className="text-[11px] text-[var(--on-surface-variant)] mt-1">
@@ -373,7 +380,7 @@ export function ManageHealthPeriodsForm({ onClose, onChanged }: { onClose: () =>
         {carry && (
           <div className="flex flex-col gap-2">
             <span className="text-caption text-[var(--on-surface-variant)] uppercase tracking-wider">
-              {isEn ? 'The page you are closing' : 'Kapatacağın sayfa'} · {carry.currentStartDay ? fmtDay(carry.currentStartDay) : (isEn ? 'beginning' : 'başlangıç')} – {fmtDay(today)}
+              {isEn ? 'The page you are closing' : 'Kapatacağın sayfa'} · {carry.currentStartDay ? fmtDay(carry.currentStartDay) : (isEn ? 'beginning' : 'başlangıç')} – {fmtDay(lastPageDay(today))}
             </span>
             {statGrid(carry.stats)}
           </div>
@@ -430,7 +437,7 @@ export function ManageHealthPeriodsForm({ onClose, onChanged }: { onClose: () =>
           <p className="font-bold mb-1 text-sm">{isEn ? 'Summary' : 'Özet'}</p>
           <ul className="list-disc pl-5 space-y-0.5">
             <li>{isEn ? 'Meals, exercise, sleep and weigh-ins up to yesterday move to the archived page; nothing is deleted. Today starts the new page.' : 'Düne kadarki yemek, spor, uyku ve tartı kayıtları arşiv sayfasına geçer, hiçbiri silinmez. Bugün yeni sayfanın ilk günü olur.'}</li>
-            <li>{summary.join(', ')}.</li>
+            <li>{sentence(summary, isEn ? 'en' : 'tr')}.</li>
             <li>{isEn ? 'Your current weight, profile and Health connection stay.' : 'Güncel kilon, profil bilgilerin ve Sağlık bağlantın aynen kalır.'}</li>
           </ul>
         </div>
@@ -488,7 +495,7 @@ export function ManageHealthPeriodsForm({ onClose, onChanged }: { onClose: () =>
                 <div className="min-w-0">
                   <p className="text-sm font-bold text-white truncate">{p.name}</p>
                   <p className="text-[11px] text-[var(--on-surface-variant)]">
-                    {p.startDay ? fmtDay(p.startDay) : (isEn ? 'Beginning' : 'Başlangıç')} – {fmtDay(p.endDay)} · {p.stats.loggedDays} {isEn ? 'days' : 'gün'}
+                    {p.startDay ? fmtDay(p.startDay) : (isEn ? 'Beginning' : 'Başlangıç')} – {fmtDay(lastPageDay(p.endDay))} · {p.stats.loggedDays} {isEn ? 'days' : 'gün'}
                   </p>
                 </div>
               </div>

@@ -54,3 +54,24 @@ export function placeInCurrentPeriod(date: Date, day: string, periodStart: Date 
   const startDay = periodStart.toISOString().slice(0, 10);
   return day >= startDay ? periodStart : null;
 }
+
+/**
+ * Whether the wallet should ask the user to set up the current page before showing the dashboard: the page
+ * was opened with accounts reset to 0, or there are no accounts at all after a page switch.
+ * Pages opened before setup_pending existed (undefined) count as waiting only while nothing has happened on
+ * them yet: every reset account still at 0 and no transactions.
+ */
+export function needsPageSetup(input: {
+  hasArchivedPage: boolean;
+  accountCount: number;
+  setupPending: boolean | null | undefined;
+  resetAccountCount: number;
+  resetAccountsAllZero: boolean;
+  transactionCount: number;
+}): boolean {
+  if (!input.hasArchivedPage) return false;
+  if (input.setupPending === false) return false;
+  if (input.setupPending === true) return true;
+  if (input.accountCount === 0 && input.transactionCount === 0) return true;
+  return input.resetAccountCount > 0 && input.resetAccountsAllZero && input.transactionCount === 0;
+}

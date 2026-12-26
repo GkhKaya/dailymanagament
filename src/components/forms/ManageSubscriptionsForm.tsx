@@ -9,9 +9,9 @@ import { getCurrencySymbol, formatCurrency } from '@/lib/i18n';
 import { localizeCategoryName } from '@/lib/category-helpers';
 
 export function ManageSubscriptionsForm({ 
-  onClose, onSuccess, onOpenEdit, subscriptions, categories, accounts 
+  onClose, onSuccess, onOpenEdit, embedded = false, subscriptions, categories, accounts 
 }: { 
-  onClose: () => void, onSuccess: () => void, onOpenEdit?: (id: string) => void, subscriptions: { id: string, name: string, amount: number, nextBillingDate: string }[], categories: { id: string, name: string, type: string, icon?: string }[], accounts: { id: string, name: string, balance: number, type: string, include_in_total_balance?: boolean }[] 
+  onClose: () => void, onSuccess: () => void, onOpenEdit?: (id: string) => void, embedded?: boolean, subscriptions: { id: string, name: string, amount: number, nextBillingDate: string }[], categories: { id: string, name: string, type: string, icon?: string }[], accounts: { id: string, name: string, balance: number, type: string, include_in_total_balance?: boolean }[] 
 }) {
   const [isAdding, setIsAdding] = useState(false);
   const { locale, isAbroad: userAbroad } = useTranslation();
@@ -53,7 +53,7 @@ export function ManageSubscriptionsForm({
                   <div className="flex flex-col">
                     <span className="text-body font-medium">{sub.name}</span>
                     <span className="text-caption text-[var(--on-surface-variant)] flex items-center gap-1">
-                      <CalendarClock size={12} /> {isEn ? "Next billing" : "Sonraki ödeme"}: {new Date(sub.nextBillingDate).toLocaleDateString(isEn ? 'en-US' : 'tr-TR')}
+                      <CalendarClock size={12} /> {isEn ? "Next billing" : "Sonraki ödeme"}: {new Date(`${sub.nextBillingDate}T12:00:00Z`).toLocaleDateString(isEn ? 'en-US' : 'tr-TR', { timeZone: 'UTC' })}
                     </span>
                   </div>
                 </div>
@@ -67,9 +67,11 @@ export function ManageSubscriptionsForm({
           </div>
 
           <div className="mt-2 flex gap-3">
+            {!embedded && (
             <button type="button" onClick={onClose} className="flex-1 py-3 rounded-xl bg-[rgba(255,255,255,0.05)] hover:bg-[rgba(255,255,255,0.1)] text-white font-medium transition-colors cursor-pointer">
               {isEn ? "Close" : "Kapat"}
             </button>
+            )}
             <button type="button" onClick={() => setIsAdding(true)} className="flex-[2] py-3 rounded-xl bg-[var(--primary)] hover:bg-[var(--primary-hover)] text-black font-bold transition-colors flex items-center justify-center gap-2 cursor-pointer">
               <Plus size={20} />
               <span>{isEn ? "Add Subscription" : "Abonelik Ekle"}</span>

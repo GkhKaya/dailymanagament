@@ -1,11 +1,12 @@
 "use server";
 
-import { getCurrentPeriodForUser } from "@/lib/finance-period-store";
+import { getCurrentPeriodForUser, getPageSetupPending } from "@/lib/finance-period-store";
 import { findHealthPeriodForDay, getCurrentHealthPeriodForUser } from "@/lib/health-period-store";
 import { trMidnight } from "@/lib/health-period-rules";
 import { statsWindowStart } from "@/lib/finance-period-rules";
 import mongoose from "mongoose";
 import { connectDB } from "@/lib/db";
+import { trDay } from '@/lib/weekly-summary';
 import { auth } from "@/lib/auth";
 import { headers } from "next/headers";
 import { DailyLog } from "@/models/DailyLog";
@@ -316,9 +317,11 @@ export async function getFinanceDataAction(): Promise<{ success: boolean; data?:
         balance: bal,
         type: acc.type,
         include_in_total_balance: acc.include_in_total_balance,
-        credit_card_details: acc.credit_card_details ? {
-          total_limit: parseFloat(acc.credit_card_details.total_limit.toString()),
-          current_debt: parseFloat(acc.credit_card_details.current_debt.toString()),
+        // Only credit cards carry card details. Older page resets wrote a lone current_debt onto bank and cash
+        // accounts, so ignore card details on other types and read missing values as 0.
+        credit_card_details: acc.type === 'credit_card' && acc.credit_card_details ? {
+          total_limit: parseFloat(acc.credit_card_details.total_limit?.toString() ?? '0'),
+          current_debt: parseFloat(acc.credit_card_details.current_debt?.toString() ?? '0'),
           statement_day: acc.credit_card_details.statement_day,
           payment_due_day: acc.credit_card_details.payment_due_day
         } : undefined
@@ -366,7 +369,7 @@ export async function getFinanceDataAction(): Promise<{ success: boolean; data?:
       id: sub._id.toString(),
       name: sub.name,
       amount: parseFloat(sub.amount.toString()),
-      nextBillingDate: new Date(sub.next_run_date).toISOString().split("T")[0]
+      nextBillingDate: trDay(new Date(sub.next_run_date))
     }));
 
     const debts = (debtsRaw || []).map((debt: any) => ({
@@ -401,7 +404,8 @@ export async function getFinanceDataAction(): Promise<{ success: boolean; data?:
       subscriptions,
       debts,
       currentPeriodStartedAt: periodStart ? periodStart.toISOString() : null,
-      currentPeriodName: currentPeriod.name
+      currentPeriodName: currentPeriod.name,
+      pageSetupPending: await getPageSetupPending(userId, accounts, recentTransactions.length)
     };
 
     return { success: true, data };

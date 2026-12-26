@@ -32,6 +32,8 @@ export function OnboardingFinance({ viewModel, initialCategories = [] }: { viewM
   };
 
   const handleNext = () => {
+    // Each sub-step starts at its heading; otherwise the page stays scrolled to the old step's bottom.
+    window.scrollTo({ top: 0, behavior: 'smooth' });
     if (financeStep === 'account') setFinanceStep('debt');
     else if (financeStep === 'debt') setFinanceStep('category');
     else viewModel.setCurrentStep('markets');
@@ -105,14 +107,14 @@ export function OnboardingFinance({ viewModel, initialCategories = [] }: { viewM
               <h3 className="text-lg font-bold text-white mb-4">
                 {isEn ? 'Add Subscription' : 'Abonelik Ekle'}
               </h3>
-              <ManageSubscriptionsForm onClose={() => {}} onSuccess={handleFinanceSuccess} subscriptions={subscriptions} categories={categories} accounts={createdAccounts} />
+              <ManageSubscriptionsForm embedded onClose={() => {}} onSuccess={handleFinanceSuccess} subscriptions={subscriptions} categories={categories} accounts={createdAccounts} />
             </div>
             
             <div className="bg-white/5 p-6 rounded-3xl border border-white/10">
               <h3 className="text-lg font-bold text-white mb-4">
                 {isEn ? 'Add Debt / Receivable' : 'Borç Ekle'}
               </h3>
-              <ManageDebtsForm onClose={() => {}} onSuccess={handleFinanceSuccess} debts={debts} />
+              <ManageDebtsForm embedded onClose={() => {}} onSuccess={handleFinanceSuccess} debts={debts} />
             </div>
           </div>
         )}

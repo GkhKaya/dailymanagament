@@ -253,13 +253,16 @@ export async function startNewFinancePeriodAction(data: {
       reset_account_ids: toReset.map((a) => a._id.toString()),
       stopped_subscription_ids: subsToStop.map((x) => x._id.toString()),
       stopped_installment_ids: plansToStop.map((x) => x._id.toString()),
+      setup_pending: toReset.length > 0,
     });
 
     const zero = mongoose.Types.Decimal128.fromString('0');
     await Promise.all([
       ...toReset.map((acc) => {
         acc.balance = zero;
-        if (acc.credit_card_details) acc.credit_card_details.current_debt = zero;
+        // Only a credit card has a debt. Writing one onto a bank or cash account left a card record without a
+        // limit, which broke loading the wallet.
+        if (acc.type === AccountType.CREDIT_CARD && acc.credit_card_details) acc.credit_card_details.current_debt = zero;
         return acc.save();
       }),
       subsToStop.length ? Subscription.updateMany({ _id: { $in: subsToStop.map((x) => x._id) }, user_id: userId }, { $set: { is_active: false } }) : null,
@@ -270,6 +273,20 @@ export async function startNewFinancePeriodAction(data: {
     return { success: true, resetCount: toReset.length };
   } catch (e: unknown) {
     console.error(e);
+    return { success: false, error: (e as Error).message };
+  }
+}
+
+/** Marks the current page as set up, so the wallet stops showing the setup screen. */
+export async function completePageSetupAction(): Promise<{ success: boolean; error?: string }> {
+  try {
+    await connectDB();
+    const userId = await getUserId();
+    const latest = await FinancePeriod.findOne({ user_id: userId }, { _id: 1 }).sort({ ended_at: -1 });
+    if (latest) await FinancePeriod.updateOne({ _id: latest._id, user_id: userId }, { $set: { setup_pending: false } });
+    revalidatePath('/dashboard');
+    return { success: true };
+  } catch (e: unknown) {
     return { success: false, error: (e as Error).message };
   }
 }

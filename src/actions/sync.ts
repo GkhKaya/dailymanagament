@@ -1,6 +1,8 @@
 "use server";
 
 import { connectDB } from "@/lib/db";
+import { followingBillingDay, trDayStart } from "@/lib/subscription-schedule";
+import { trDay } from "@/lib/weekly-summary";
 import { Subscription } from "@/models/Subscription";
 import { Transaction } from "@/models/Transaction";
 import { Account } from "@/models/Account";
@@ -75,21 +77,16 @@ export async function syncSubscriptions(userId: string, force = false) {
         );
 
         // 3. Calculate next run date
-        const nextDate = new Date(sub.next_run_date);
+        // Next month's billing day (keeps the 31st as the month's last day), skipping any missed months.
+        let nextDay = trDay(new Date(sub.next_run_date));
         if (sub.frequency === SubscriptionFrequency.MONTHLY) {
-          nextDate.setMonth(nextDate.getMonth() + 1);
+          const billingDay = sub.billing_day || Number(nextDay.slice(8, 10));
+          do {
+            nextDay = followingBillingDay(nextDay, billingDay);
+          } while (trDayStart(nextDay) <= now);
         }
 
-        // Fast forward if overdue by multiple cycles
-        while (nextDate <= now) {
-          if (sub.frequency === SubscriptionFrequency.MONTHLY) {
-            nextDate.setMonth(nextDate.getMonth() + 1);
-          } else {
-            break; // Prevent infinite loop for unsupported frequencies
-          }
-        }
-
-        sub.next_run_date = nextDate;
+        sub.next_run_date = trDayStart(nextDay);
         await sub.save();
 
         processedCount++;

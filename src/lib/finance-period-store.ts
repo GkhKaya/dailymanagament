@@ -1,5 +1,5 @@
 import { FinancePeriod } from "@/models/FinancePeriod";
-import { currentPeriodStart } from "@/lib/finance-period-rules";
+import { currentPeriodStart, needsPageSetup } from "@/lib/finance-period-rules";
 
 /**
  * Start of the user's current finance page, or null if no page was ever closed.
@@ -17,4 +17,27 @@ export async function getCurrentPeriodForUser(userId: string): Promise<{ id: str
   return latest
     ? { id: String(latest._id), startedAt: new Date(latest.ended_at), name: latest.next_name || null }
     : { id: null, startedAt: null, name: null };
+}
+
+/**
+ * Whether the current page still waits for the setup screen, given what the wallet already loaded:
+ * the accounts and how many transactions the current page has.
+ */
+export async function getPageSetupPending(
+  userId: string,
+  accounts: { id: string; balance: number }[],
+  transactionCount: number,
+): Promise<boolean> {
+  const latest = await FinancePeriod.findOne({ user_id: userId }, { setup_pending: 1, reset_account_ids: 1 }).sort({ ended_at: -1 })
+    .lean<{ setup_pending?: boolean; reset_account_ids?: string[] } | null>();
+  const resetIds = new Set(latest?.reset_account_ids ?? []);
+  const reset = accounts.filter((a) => resetIds.has(a.id));
+  return needsPageSetup({
+    hasArchivedPage: !!latest,
+    accountCount: accounts.length,
+    setupPending: latest?.setup_pending,
+    resetAccountCount: reset.length,
+    resetAccountsAllZero: reset.every((a) => a.balance === 0),
+    transactionCount,
+  });
 }

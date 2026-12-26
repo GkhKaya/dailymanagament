@@ -679,7 +679,7 @@ export function AddMealForm({ onClose, onSuccess, currentDate, onOpenAIPhoto }: 
         >
           <Camera size={18} className="group-hover:scale-110 transition-transform" />
           <Sparkles size={16} className="animate-pulse" />
-          <span>{isEn ? "Analyze & Add Food with Photo (AI)" : "Fotoğraf İle Yemek Analiz Et & Ekle (AI)"}</span>
+          <span>{isEn ? "Analyze & Add Food with Photo (AI)" : "Fotoğrafla yemek ekle (yapay zekâ)"}</span>
         </button>
       )}
 
@@ -785,7 +785,7 @@ export function AddMealForm({ onClose, onSuccess, currentDate, onOpenAIPhoto }: 
                 className="flex min-h-11 w-full items-center justify-center gap-2 rounded-2xl border border-purple-400/25 bg-purple-500/10 px-4 text-sm font-bold text-purple-200 transition-colors hover:bg-purple-500/15"
               >
                 <Sparkles size={17} className="text-purple-300" />
-                {isEn ? 'Describe a meal with AI' : 'AI ile tarif / porsiyon hesapla'}
+                {isEn ? 'Describe a meal with AI' : 'Yapay zekâ ile tarif / porsiyon hesapla'}
               </button>
               {/* Input */}
               <div className="relative group">
@@ -822,7 +822,7 @@ export function AddMealForm({ onClose, onSuccess, currentDate, onOpenAIPhoto }: 
                   className="text-[var(--primary)] hover:underline font-semibold flex items-center gap-1.5 cursor-pointer py-1"
                 >
                   <PenTool size={13} />
-                  <span>{isEn ? "Add without DB" : "DB'ye eklemeden manuel gir"}</span>
+                  <span>{isEn ? "Add without DB" : "Listeye eklemeden elle gir"}</span>
                 </button>
               </div>
 
@@ -1215,7 +1215,10 @@ export function AddMealForm({ onClose, onSuccess, currentDate, onOpenAIPhoto }: 
                       <span className="text-[11px] text-[var(--primary)] font-medium">
                         {availablePortions[selectedPortionIdx].isRawGram
                           ? (isEn ? 'Custom Grams' : 'Serbest Gram')
-                          : `${availablePortions[selectedPortionIdx].gram_weight}g / ${isEn ? 'unit' : 'birim'}`}
+                          : selectedFood && selectedFood.unit_type !== 'gram'
+                            // Unit-based foods (adet, dilim...): the weight is a count of units, not grams.
+                            ? `${availablePortions[selectedPortionIdx].gram_weight} ${selectedFood.unit_type}`
+                            : `${availablePortions[selectedPortionIdx].gram_weight}g / ${isEn ? 'unit' : 'birim'}`}
                       </span>
                     )}
                   </div>
@@ -1302,7 +1305,9 @@ export function AddMealForm({ onClose, onSuccess, currentDate, onOpenAIPhoto }: 
                     </label>
                     {availablePortions[selectedPortionIdx] && !availablePortions[selectedPortionIdx].isRawGram && (
                       <span className="text-[11px] font-bold text-emerald-400 bg-emerald-500/10 px-2 py-0.5 rounded-full border border-emerald-500/20">
-                        ≈ {Math.round((parseFloat(amount) || 0) * availablePortions[selectedPortionIdx].gram_weight)}g
+                        {selectedFood && selectedFood.unit_type !== 'gram'
+                          ? `= ${Math.round((parseFloat(amount) || 0) * availablePortions[selectedPortionIdx].gram_weight * 100) / 100} ${selectedFood.unit_type}`
+                          : `≈ ${Math.round((parseFloat(amount) || 0) * availablePortions[selectedPortionIdx].gram_weight)}g`}
                       </span>
                     )}
                   </div>

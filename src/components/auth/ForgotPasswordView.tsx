@@ -15,10 +15,10 @@ export function ForgotPasswordView() {
       {/* ── Sağ Panel: Form ── */}
       <div className="flex flex-1 items-center justify-center md:justify-end px-8 py-12 md:pl-16 md:pr-24">
         {/* Mobil logo */}
-        <header className="md:hidden absolute top-8 w-full flex items-center justify-center gap-2 animate-slide-up">
+        <header className="md:hidden absolute top-7 left-6 flex items-center gap-2 animate-slide-up">
           <img src="/assets/logo.svg" alt="DailyM - Kişisel Yönetim Asistanı" className="h-8 w-auto object-contain" />
-          <span className="text-logo font-bold" style={{ color: "var(--on-surface)" }}>
-            {t("home.logo")}
+          <span lang="en" className="text-logo font-bold" style={{ color: "var(--on-surface)" }}>
+            Daily<span style={{ color: "var(--primary)" }}>M</span>
           </span>
         </header>
 

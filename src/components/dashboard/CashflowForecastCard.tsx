@@ -1,13 +1,13 @@
 'use client';
 
 import React, { useEffect, useState } from 'react';
+import { trOnDay } from '@/lib/tr-suffix';
 import { AlertTriangle, CalendarDays, ChevronDown, ChevronUp } from 'lucide-react';
 import { getCashflowForecastAction } from '@/actions/cashflow';
 import type { Forecast, ForecastEvent } from '@/lib/cashflow-forecast';
 
 // Turkish locative suffix after the month name: "15 Ocak'ta", "3 Nisan'da", "1 Eylül'de".
-const TR_LOCATIVE = ['ta', 'ta', 'ta', 'da', 'ta', 'da', 'da', 'ta', 'de', 'de', 'da', 'ta'];
-const trOn = (d: string) => `${new Date(`${d}T12:00:00`).toLocaleDateString('tr-TR', { day: 'numeric', month: 'long' })}'${TR_LOCATIVE[Number(d.slice(5, 7)) - 1]}`;
+const trOn = trOnDay;
 
 const KIND_LABEL: Record<ForecastEvent['kind'], [string, string]> = {
   subscription: ['Abonelik', 'Subscription'],

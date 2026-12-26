@@ -18,6 +18,8 @@ import { applyDebtPayment, debtFlow, remainingAfterEdit, signedAmount } from "@/
 import { buildSuggestions, type TransactionSuggestion } from "@/lib/transaction-suggestions";
 import { placeInCurrentPeriod } from "@/lib/finance-period-rules";
 import { getCurrentPeriodStartForUser } from "@/lib/finance-period-store";
+import { nextBillingDay, trDayStart } from "@/lib/subscription-schedule";
+import { trDay } from "@/lib/weekly-summary";
 
 // Helper to check session
 async function getUserId() {
@@ -667,12 +669,8 @@ export async function addSubscriptionAction(data: { name: string; amount: number
     await connectDB();
     const userId = await getUserId();
     
-    // Calculate next run date based on billing day
-    const today = new Date();
-    let nextRun = new Date(today.getFullYear(), today.getMonth(), data.billing_day);
-    if (nextRun <= today) {
-      nextRun.setMonth(nextRun.getMonth() + 1);
-    }
+    // Next billing day after today, in Türkiye time (31 falls on the month's last day).
+    const nextRun = trDayStart(nextBillingDay(trDay(new Date()), data.billing_day));
 
     await Subscription.create({
       user_id: userId,
@@ -697,12 +695,8 @@ export async function updateSubscriptionAction(id: string, data: { name: string;
     await connectDB();
     const userIdStr = await getUserId();
     
-    // Calculate new next_run_date
-    const now = new Date();
-    let nextRun = new Date(now.getFullYear(), now.getMonth(), data.billing_day);
-    if (nextRun < now) {
-      nextRun = new Date(now.getFullYear(), now.getMonth() + 1, data.billing_day);
-    }
+    // Next billing day after today, in Türkiye time (31 falls on the month's last day).
+    const nextRun = trDayStart(nextBillingDay(trDay(new Date()), data.billing_day));
 
     const updated = await Subscription.findOneAndUpdate(
       { _id: new mongoose.Types.ObjectId(id), user_id: userIdStr },

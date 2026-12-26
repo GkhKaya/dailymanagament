@@ -1,4 +1,6 @@
 import React, { useState } from "react";
+import { trSinceDay } from '@/lib/tr-suffix';
+import { trDay } from '@/lib/weekly-summary';
 import { CashflowForecastCard } from '@/components/dashboard/CashflowForecastCard';
 import { accountTypeLabel } from '@/lib/account-labels';
 import { FinanceDataDTO } from "@/models/DashboardTypes";
@@ -100,7 +102,7 @@ export function FinanceSection({ data, isOverview = true, onOpenSheet, onShowAna
             <span className="truncate max-w-[180px]">{data.currentPeriodName || (isEn ? "Current page" : "Güncel sayfa")}</span>
             {data.currentPeriodStartedAt && (
               <span className="font-normal text-[var(--on-surface-variant)] whitespace-nowrap">
-                · {new Date(data.currentPeriodStartedAt).toLocaleDateString(isEn ? 'en-GB' : 'tr-TR', { day: 'numeric', month: 'short', year: 'numeric' })}{isEn ? '–' : "'den beri"}
+                · {isEn ? `since ${new Date(data.currentPeriodStartedAt).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })}` : trSinceDay(trDay(new Date(data.currentPeriodStartedAt)))}
               </span>
             )}
           </button>
@@ -212,7 +214,7 @@ export function FinanceSection({ data, isOverview = true, onOpenSheet, onShowAna
                   >
                     <div className="flex items-center gap-2.5 min-w-0">
                       <div className="w-8 h-8 rounded-lg bg-[var(--primary)]/10 text-[var(--primary)] flex items-center justify-center shrink-0">
-                        <Wallet size={15} />
+                        {acc.type === 'credit_card' ? <CreditCard size={15} /> : <Wallet size={15} />}
                       </div>
                       <div className="min-w-0">
                         <p className="text-xs font-bold text-white truncate">{acc.name}</p>

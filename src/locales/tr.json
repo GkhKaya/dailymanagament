@@ -53,7 +53,7 @@
       "loggedExercises": "Kayıtlı Egzersizler",
       "noExercisesToday": "Bugün henüz egzersiz kaydı yok",
       "noExercisesDesc": "Adımlarınızı ve antrenmanlarınızı ekleyerek kalori yakımınızı takip edin.",
-      "aiPhotoMeal": "Fotoğrafla AI Ekle",
+      "aiPhotoMeal": "Fotoğrafla Yemek Ekle",
       "min": "dk",
       "steps": "adım",
       "hoursShort": "s",
@@ -133,7 +133,7 @@
       "addExpense": "Gider",
       "addIncome": "Gelir",
       "transfer": "Para Transferi",
-      "aiPhotoMeal": "AI Fotoğrafla Yemek"
+      "aiPhotoMeal": "Fotoğrafla Yemek Ekle"
     },
     "sheets": {
       "transaction": "Gelir / Gider Ekle",
