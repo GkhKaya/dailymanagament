@@ -25,7 +25,8 @@ export function OnboardingHealth({ viewModel }: { viewModel: ReturnType<typeof i
     saveHealthAndContinue,
     skipHealth,
     skipToDashboard,
-    isDirectHealthStep
+    isDirectHealthStep,
+    isPageSetup
   } = viewModel;
 
   const [showDatePicker, setShowDatePicker] = useState(false);
@@ -67,21 +68,23 @@ export function OnboardingHealth({ viewModel }: { viewModel: ReturnType<typeof i
           </div>
           <div>
             <h2 suppressHydrationWarning className="text-2xl font-bold text-white">
-              {isEn ? "Health & Physical Info" : "Sağlık & Fiziksel Bilgiler"}
+              {isPageSetup ? (isEn ? "Set your goals for the new page" : "Yeni sayfa için hedeflerini gir") : (isEn ? "Health & Physical Info" : "Sağlık & Fiziksel Bilgiler")}
             </h2>
             <p suppressHydrationWarning className="text-sm text-[var(--on-surface-variant)]">
-              {isEn ? "We will calculate your target calories & BMR." : "Hedef kaloriniz ve BMR'ınız hesaplanacak."}
+              {isPageSetup
+                ? (isEn ? "Your goals were reset. Enter today's weight and your target; your daily calories are recalculated." : "Hedeflerin sıfırlandı. Bugünkü kilonu ve hedef kilonu gir; günlük kalorin yeniden hesaplanır.")
+                : (isEn ? "We will calculate your target calories & BMR." : "Hedef kaloriniz ve BMR'ınız hesaplanacak.")}
             </p>
           </div>
         </div>
 
-        <button 
+        {!isPageSetup && <button 
           type="button"
           onClick={skipToDashboard}
           className="text-xs text-[var(--on-surface-variant)] hover:text-white flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 transition-colors shrink-0 cursor-pointer"
         >
           <span>{isEn ? "Dashboard ›" : "Ana Sayfa ›"}</span>
-        </button>
+        </button>}
       </div>
 
       <div className="grid grid-cols-2 gap-4 mb-6">
@@ -259,7 +262,9 @@ export function OnboardingHealth({ viewModel }: { viewModel: ReturnType<typeof i
         >
           <SkipForward size={18} />
           <span>
-            {isDirectHealthStep 
+            {isPageSetup
+              ? (isEn ? "Skip for now" : "Şimdilik atla")
+              : isDirectHealthStep 
               ? (isEn ? "Back to Dashboard" : "Ana Sayfaya Dön") 
               : (isEn ? "Skip" : "Atla")}
           </span>

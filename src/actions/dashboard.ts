@@ -1,7 +1,7 @@
 "use server";
 
 import { getCurrentPeriodForUser, getPageSetupPending } from "@/lib/finance-period-store";
-import { findHealthPeriodForDay, getCurrentHealthPeriodForUser } from "@/lib/health-period-store";
+import { findHealthPeriodForDay, getCurrentHealthPeriodForUser, getHealthSetupPending } from "@/lib/health-period-store";
 import { trMidnight } from "@/lib/health-period-rules";
 import { statsWindowStart } from "@/lib/finance-period-rules";
 import mongoose from "mongoose";
@@ -160,7 +160,8 @@ export async function getHealthDataAction(dateString: string): Promise<{ success
           hasHealthProfile,
           isBmrCalculable,
           healthPage: { name: healthPage.name, startDay: healthPage.startDay },
-          archivedHealthPage
+          archivedHealthPage,
+          healthSetupPending: await getHealthSetupPending(userId)
         }
       };
     }
@@ -254,7 +255,8 @@ export async function getHealthDataAction(dateString: string): Promise<{ success
         hasHealthProfile,
         isBmrCalculable,
         healthPage: { name: healthPage.name, startDay: healthPage.startDay },
-        archivedHealthPage
+        archivedHealthPage,
+        healthSetupPending: await getHealthSetupPending(userId)
       }
     };
   } catch (e: unknown) {

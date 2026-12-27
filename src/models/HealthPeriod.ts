@@ -15,6 +15,9 @@ export interface IHealthPeriod extends Document {
   workout_snapshot: unknown[]; // WorkoutRoutine.days at closing
   saved_foods_snapshot: Record<string, unknown>[];
   choices: { goals: 'keep' | 'reset'; calorie_goal: 'keep' | 'reset'; workout: 'keep' | 'progress' | 'clear'; saved_foods: 'keep' | 'clear' };
+  // true: the page opened after this one still waits for the user to enter goals again (they were reset).
+  // Missing on pages archived before this field existed.
+  setup_pending?: boolean;
   created_at: Date;
 }
 
@@ -39,6 +42,7 @@ const HealthPeriodSchema: Schema = new Schema({
     workout: { type: String, default: 'keep' },
     saved_foods: { type: String, default: 'keep' },
   },
+  setup_pending: { type: Boolean },
 }, {
   timestamps: { createdAt: 'created_at', updatedAt: false }
 });

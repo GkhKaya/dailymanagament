@@ -95,10 +95,11 @@ export function AllPagesCard({ isEn = false, locale, isAbroad }: { isEn?: boolea
     const done: string[] = [];
     const failed: string[] = [];
     let walletReset = false;
+    let goalsReset = false;
     if (doHealth) {
       // Health first: it is the one that can refuse (one page per day), so nothing is half-done on the wallet side.
       const r = await startNewHealthPeriodAction({ name, nextName, choices: healthChoices });
-      if (r.success) done.push(isEn ? 'Health' : 'Sağlık'); else failed.push(`${isEn ? 'Health' : 'Sağlık'}: ${r.error}`);
+      if (r.success) { done.push(isEn ? 'Health' : 'Sağlık'); goalsReset = healthChoices.goals === 'reset' || healthChoices.calorieGoal === 'reset'; } else failed.push(`${isEn ? 'Health' : 'Sağlık'}: ${r.error}`);
     }
     if (doFinance) {
       const p = financePlan();
@@ -110,6 +111,8 @@ export function AllPagesCard({ isEn = false, locale, isAbroad }: { isEn?: boolea
     failed.forEach((f) => toast.error(f));
     if (!failed.length) setOpen(false);
     // Accounts were reset: go straight to the dashboard, where the new page asks for its balances.
+    // Goals reset: enter them first; the dashboard then asks for the wallet balances if those were reset too.
+    if (goalsReset) { router.push('/onboarding?step=health&page=new'); return; }
     if (walletReset) { router.push('/dashboard#overview'); return; }
     await loadCurrent();
   };

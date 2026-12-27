@@ -121,3 +121,21 @@ export const logDate = (day: string) => new Date(`${day}T00:00:00Z`);
 
 /** Midnight in Türkiye: the first instant of the day, for weigh-ins stored with their time. */
 export const trMidnight = (day: string) => new Date(`${day}T00:00:00+03:00`);
+
+/**
+ * Whether opening the dashboard should first ask for the health goals again: the current page was opened with
+ * the weight goal or calorie goal reset. Pages from before setup_pending existed (undefined) count as waiting
+ * only while the reset goal is still empty.
+ */
+export function needsHealthSetup(input: {
+  hasArchivedPage: boolean;
+  setupPending: boolean | null | undefined;
+  goalsReset: boolean;
+  calorieReset: boolean;
+  hasTargetWeight: boolean;
+  hasCalorieGoal: boolean;
+}): boolean {
+  if (!input.hasArchivedPage || input.setupPending === false) return false;
+  if (input.setupPending === true) return true;
+  return (input.goalsReset && !input.hasTargetWeight) || (input.calorieReset && !input.hasCalorieGoal);
+}

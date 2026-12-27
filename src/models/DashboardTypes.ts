@@ -53,6 +53,7 @@ export interface HealthDataDTO {
   isBmrCalculable?: boolean;
   healthPage?: { name: string | null; startDay: string | null }; // current health page
   archivedHealthPage?: { id: string; name: string } | null; // set when the shown day belongs to an archived page
+  healthSetupPending?: boolean; // the current health page was opened with goals reset and they were not entered yet
 }
 
 // ── Finance Data Models ──

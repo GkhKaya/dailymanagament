@@ -10,7 +10,7 @@ import { WorkoutRoutine } from "@/models/WorkoutRoutine";
 import { SavedFood } from "@/models/SavedFood";
 import { HealthPeriod } from "@/models/HealthPeriod";
 import { trDay } from "@/lib/weekly-summary";
-import { getCurrentHealthPeriodForUser, loadHealthWindow } from "@/lib/health-period-store";
+import { getCurrentHealthPeriodForUser, loadHealthWindow, markHealthSetupDone } from "@/lib/health-period-store";
 import { monthlyBreakdown, summarizeHealth, topFoods, type HealthDay, type HealthMonth, type HealthPageStats } from "@/lib/health-period-rules";
 
 async function getUserId() {
@@ -159,6 +159,7 @@ export async function startNewHealthPeriodAction(data: { name: string; nextName:
       workout_snapshot: routine?.days || [],
       saved_foods_snapshot: savedFoods.map(({ _id, user_id, ...rest }) => { void _id; void user_id; return rest; }),
       choices: { goals: choices.goals, calorie_goal: choices.calorieGoal, workout: choices.workout, saved_foods: choices.savedFoods },
+      setup_pending: choices.goals === 'reset' || choices.calorieGoal === 'reset',
     });
 
     const userUpdate: Record<string, unknown> = {};
@@ -321,6 +322,18 @@ export async function restoreFromHealthPeriodAction(id: string, what: 'workout' 
     return { success: true };
   } catch (e: unknown) {
     console.error(e);
+    return { success: false, error: (e as Error).message };
+  }
+}
+
+/** Marks the current health page as set up (or skipped), so the dashboard stops asking for goals. */
+export async function completeHealthSetupAction(): Promise<{ success: boolean; error?: string }> {
+  try {
+    await connectDB();
+    await markHealthSetupDone(await getUserId());
+    revalidatePath('/dashboard');
+    return { success: true };
+  } catch (e: unknown) {
     return { success: false, error: (e as Error).message };
   }
 }

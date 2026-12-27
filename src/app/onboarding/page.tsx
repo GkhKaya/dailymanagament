@@ -31,6 +31,9 @@ export default async function OnboardingPage(props: {
   let initialHeight = '';
   let initialGender: 'Male' | 'Female' = 'Male';
   let initialBirthDate = '';
+  let initialActivity = '';
+  let initialTarget = '';
+  const pageSetup = resolvedParams.page === 'new';
 
   if (session?.user) {
     await connectDB();
@@ -48,6 +51,8 @@ export default async function OnboardingPage(props: {
     if (userDoc?.current_weight_kg) {
       initialWeight = userDoc.current_weight_kg.toString();
     }
+    if (userDoc?.profile?.activity_level) initialActivity = String(userDoc.profile.activity_level);
+    if (userDoc?.target_weight_kg) initialTarget = String(userDoc.target_weight_kg);
     if (userDoc?.profile?.height_cm) {
       initialHeight = userDoc.profile.height_cm.toString();
     }
@@ -67,7 +72,10 @@ export default async function OnboardingPage(props: {
         weight: initialWeight,
         height: initialHeight,
         gender: initialGender,
-        birthDate: initialBirthDate
+        birthDate: initialBirthDate,
+        activityLevel: initialActivity,
+        targetWeight: initialTarget,
+        pageSetup
       }}
       initialStep={initialStep}
     />

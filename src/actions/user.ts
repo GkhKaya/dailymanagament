@@ -1,5 +1,6 @@
 "use server";
 
+import { markHealthSetupDone } from "@/lib/health-period-store";
 import mongoose from "mongoose";
 import { connectDB } from "@/lib/db";
 import { auth } from "@/lib/auth";
@@ -58,6 +59,8 @@ export async function updateUserHealthProfileAction(data: {
       { _id: userIdStr },
       { $set: updateDoc }
     );
+    // Entering the health profile also answers a health page that waits for its goals.
+    await markHealthSetupDone(userIdStr);
 
     if (data.weight && data.weight > 0) {
       const today = new Date();

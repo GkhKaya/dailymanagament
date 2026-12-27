@@ -99,6 +99,12 @@ export function DashboardView() {
     if (activeSheet) setActiveSheet(null);
   }
 
+  // A health page opened with its goals reset asks for them again before the dashboard is used.
+  const healthSetupPending = !!healthData?.healthSetupPending;
+  React.useEffect(() => {
+    if (healthSetupPending) router.push('/onboarding?step=health&page=new');
+  }, [healthSetupPending, router]);
+
   const handleSuccess = () => {
     setActiveSheet(null);
     setSheetPayload(null);

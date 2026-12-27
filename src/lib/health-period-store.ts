@@ -1,7 +1,8 @@
 import { DailyLog } from "@/models/DailyLog";
 import { WeightLog } from "@/models/WeightLog";
 import { HealthPeriod } from "@/models/HealthPeriod";
-import { logDate, trMidnight, type HealthDay, type HealthWeigh } from "@/lib/health-period-rules";
+import { logDate, needsHealthSetup, trMidnight, type HealthDay, type HealthWeigh } from "@/lib/health-period-rules";
+import { User } from "@/models/User";
 
 /*
  * Server-only helpers that take the user id explicitly.
@@ -59,4 +60,27 @@ export async function loadHealthWindow(userId: string, startDay: string | null, 
     weight: w.weight_kg,
   }));
   return { days, weighs };
+}
+
+/** Whether the current health page still waits for its goals (see needsHealthSetup). */
+export async function getHealthSetupPending(userId: string): Promise<boolean> {
+  const [latest, user] = await Promise.all([
+    HealthPeriod.findOne({ user_id: userId }, { setup_pending: 1, choices: 1 }).sort({ end_day: -1 })
+      .lean<{ setup_pending?: boolean; choices?: { goals?: string; calorie_goal?: string } } | null>(),
+    User.findById(userId, { target_weight_kg: 1, settings: 1 }).lean<{ target_weight_kg?: number | null; settings?: { daily_calorie_goal?: number | null } } | null>(),
+  ]);
+  return needsHealthSetup({
+    hasArchivedPage: !!latest,
+    setupPending: latest?.setup_pending,
+    goalsReset: latest?.choices?.goals === 'reset',
+    calorieReset: latest?.choices?.calorie_goal === 'reset',
+    hasTargetWeight: !!user?.target_weight_kg,
+    hasCalorieGoal: !!user?.settings?.daily_calorie_goal,
+  });
+}
+
+/** The goals were entered (or the user skipped): stop asking on the current health page. */
+export async function markHealthSetupDone(userId: string): Promise<void> {
+  const latest = await HealthPeriod.findOne({ user_id: userId }, { _id: 1 }).sort({ end_day: -1 }).lean<{ _id: unknown } | null>();
+  if (latest) await HealthPeriod.updateOne({ _id: latest._id, user_id: userId }, { $set: { setup_pending: false } });
 }

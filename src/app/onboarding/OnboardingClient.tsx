@@ -23,6 +23,9 @@ export function OnboardingClient({
     height?: string;
     gender?: 'Male' | 'Female';
     birthDate?: string;
+    activityLevel?: string;
+    targetWeight?: string;
+    pageSetup?: boolean; // opened because a new health page reset the goals
   };
   initialStep?: OnboardingStep;
 }) {

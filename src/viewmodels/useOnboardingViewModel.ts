@@ -2,6 +2,7 @@ import toast from 'react-hot-toast';
 import { useState, useMemo, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { updateUserHealthProfileAction } from '@/actions/user';
+import { completeHealthSetupAction } from '@/actions/health-periods';
 import { calculateTargetCalories } from '@/lib/calories';
 import { getLocale, isAbroad } from '@/lib/i18n';
 
@@ -14,6 +15,9 @@ export function useOnboardingViewModel(
     height?: string;
     gender?: 'Male' | 'Female';
     birthDate?: string;
+    activityLevel?: string;
+    targetWeight?: string;
+    pageSetup?: boolean; // opened because a new health page reset the goals
   },
   initialStep?: OnboardingStep
 ) {
@@ -65,9 +69,12 @@ export function useOnboardingViewModel(
   const [birthDate, setBirthDate] = useState(initialHealthData?.birthDate || '');
   const [weight, setWeight] = useState(initialHealthData?.weight || '');
   const [height, setHeight] = useState(initialHealthData?.height || '');
-  const [targetWeight, setTargetWeight] = useState('');
+  const [targetWeight, setTargetWeight] = useState(initialHealthData?.targetWeight || '');
   const [gender, setGender] = useState<'Male' | 'Female'>(initialHealthData?.gender || 'Male');
-  const [activityLevel, setActivityLevel] = useState<'sedentary' | 'light' | 'moderate' | 'active' | 'very_active'>('sedentary');
+  const [activityLevel, setActivityLevel] = useState<'sedentary' | 'light' | 'moderate' | 'active' | 'very_active'>(
+    (['sedentary', 'light', 'moderate', 'active', 'very_active'] as const).find((l) => l === initialHealthData?.activityLevel) ?? 'sedentary'
+  );
+  const isPageSetup = !!initialHealthData?.pageSetup;
   const [goal, setGoal] = useState<'lose' | 'maintain' | 'gain'>('maintain');
 
   const handleAgeChange = (val: string) => {
@@ -199,8 +206,10 @@ export function useOnboardingViewModel(
     }
   };
 
-  const skipHealth = () => {
+  const skipHealth = async () => {
     if (isDirectHealthStep) {
+      // Skipping the goals of a new health page counts as an answer, so the dashboard stops asking.
+      if (isPageSetup) await completeHealthSetupAction();
       router.push('/dashboard');
     } else {
       setCurrentStep('finance');
@@ -222,6 +231,7 @@ export function useOnboardingViewModel(
     currentStep,
     setCurrentStep,
     isDirectHealthStep,
+    isPageSetup,
     isLoading,
     
     // Health State
