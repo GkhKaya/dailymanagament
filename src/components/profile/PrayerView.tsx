@@ -117,7 +117,7 @@ export function PrayerView() {
         <button
           onClick={save}
           disabled={busy || !province || !district}
-          className="rounded-lg bg-[var(--primary)] hover:bg-[var(--primary-hover)] text-white font-bold text-sm flex items-center justify-center gap-2 transition-all disabled:bg-[rgba(255,255,255,0.06)] disabled:text-[rgba(255,255,255,0.4)] disabled:border disabled:border-[rgba(255,255,255,0.08)] disabled:opacity-100 disabled:cursor-not-allowed shadow-md"
+          className="rounded-lg bg-[var(--primary)] hover:bg-[var(--primary-hover)] text-black font-bold text-sm flex items-center justify-center gap-2 transition-all disabled:bg-[rgba(255,255,255,0.06)] disabled:text-[rgba(255,255,255,0.4)] disabled:border disabled:border-[rgba(255,255,255,0.08)] disabled:opacity-100 disabled:cursor-not-allowed shadow-md"
         >
           <Save size={15} /> {busy ? (isEn ? 'Saving...' : 'Kaydediliyor') : (isEn ? 'Save' : 'Kaydet')}
         </button>

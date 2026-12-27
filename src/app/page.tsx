@@ -30,13 +30,13 @@ export async function generateMetadata(props: PageProps): Promise<Metadata> {
   if (locale === 'en') {
     return {
       title: {
-        absolute: "DailyM - Personal Management Assistant | Finance, Health & Stocks",
+        absolute: "DailyM | Calories, Budget & Daily Routine",
       },
-      description: "Track daily calories, macros, nutrition, manage multi-market stock portfolios (BIST, US, Crypto), control your budget, and achieve your goals with AI voice assistance.",
+      description: "Track meals, spending, sleep and habits in one app: calorie goals, income and expenses, subscriptions, prayer times and voice logging.",
       alternates,
       openGraph: {
-        title: "DailyM - Personal Management Assistant | Finance, Health & Stocks",
-        description: "Track daily calories, macros, nutrition, manage multi-market stock portfolios (BIST, US, Crypto), control your budget, and achieve your goals with AI voice assistance.",
+        title: "DailyM | Calories, Budget & Daily Routine",
+        description: "Track meals, spending, sleep and habits in one app: calorie goals, income and expenses, subscriptions, prayer times and voice logging.",
         url: baseUrl,
         locale: "en_US",
         alternateLocale: ["tr_TR"],
@@ -46,13 +46,13 @@ export async function generateMetadata(props: PageProps): Promise<Metadata> {
 
   return {
     title: {
-      absolute: "DailyM - Kişisel Yönetim Asistanınız | Finans, Sağlık & Borsa",
+      absolute: "DailyM | Kalori, Bütçe ve Günlük Düzen",
     },
-    description: "Günlük kalori, beslenme ve makro takibi, BIST ve küresel borsa portföy yönetimi, gelir-gider bütçe kontrolü ve yapay zeka sesli asistanı tek uygulamada.",
+    description: "Yediklerini, harcamalarını, uykunu ve alışkanlıklarını tek uygulamada takip et: kalori hedefi, gelir-gider, abonelikler, namaz vakitleri ve sesli kayıt.",
     alternates,
     openGraph: {
-      title: "DailyM - Kişisel Yönetim Asistanınız | Finans, Sağlık & Borsa",
-      description: "Günlük kalori, beslenme ve makro takibi, BIST ve küresel borsa portföy yönetimi, gelir-gider bütçe kontrolü ve yapay zeka sesli asistanı tek uygulamada.",
+      title: "DailyM | Kalori, Bütçe ve Günlük Düzen",
+      description: "Yediklerini, harcamalarını, uykunu ve alışkanlıklarını tek uygulamada takip et: kalori hedefi, gelir-gider, abonelikler, namaz vakitleri ve sesli kayıt.",
       url: baseUrl,
       locale: "tr_TR",
       alternateLocale: ["en_US"],

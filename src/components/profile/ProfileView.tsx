@@ -23,7 +23,6 @@ import { EditDebtForm } from '@/components/forms/EditDebtForm';
 import { ManageWorkoutRoutineForm } from '@/components/forms/ManageWorkoutRoutineForm';
 import { WorkoutDayCard } from '@/components/profile/WorkoutDayCard';
 import { WorkoutNotesSection } from '@/components/profile/WorkoutNotesSection';
-import { ManageMarketsForm } from '@/components/forms/ManageMarketsForm';
 import { getWorkoutRoutineAction, importWorkoutRoutineAction } from '@/actions/workout';
 import { FinanceDataDTO } from '@/models/DashboardTypes';
 import toast from 'react-hot-toast';
@@ -212,7 +211,6 @@ export function ProfileView({ initialUser, financeData }: { initialUser: { name:
           initialTargetDate={initialUser.target_weight_date as any}
         />;
       case 'age': return <UpdateAgeForm onClose={() => setActiveSheet(null)} onSuccess={handleSuccess} />;
-      case 'markets': return <ManageMarketsForm onClose={() => setActiveSheet(null)} onSuccess={() => setActiveSheet(null)} />;
       case 'manageWorkoutRoutine': return <ManageWorkoutRoutineForm onClose={() => { setActiveSheet(null); setSelectedWorkoutDay(null); }} onSuccess={handleSuccess} initialData={selectedWorkoutDay} />;
       default: return (
         <div className="p-8 text-center text-[var(--on-surface-variant)]">
@@ -238,7 +236,6 @@ export function ProfileView({ initialUser, financeData }: { initialUser: { name:
       case 'transferAccounts': return isEn ? 'Transfer Between Accounts' : 'Hesaplar Arası Transfer';
       case 'debts': return isEn ? 'Debt Management' : 'Borç Yönetimi';
       case 'subscriptions': return isEn ? 'Subscription Management' : 'Abonelik Yönetimi';
-      case 'markets': return isEn ? 'Active Investment Markets' : 'Aktif Borsa & Piyasalar';
       case 'manageWorkoutRoutine': return selectedWorkoutDay?.id ? (isEn ? 'Edit Workout Day' : 'Antrenman Gününü Düzenle') : (isEn ? 'Add Workout Routine' : 'Antrenman Programı Ekle');
       default: return isEn ? 'Management' : 'Yönetim';
     }
@@ -361,17 +358,6 @@ export function ProfileView({ initialUser, financeData }: { initialUser: { name:
                   </div>
                   <ArrowRight size={16} className="text-[var(--on-surface-variant)] group-hover:text-white transition-colors" />
                 </button>
-                <button onClick={() => setActiveSheet('markets')} className="flex items-center justify-between p-3 rounded-lg bg-[var(--surface-container)] hover:bg-[#27272a] transition-colors group">
-                  <div className="flex flex-col text-left">
-                    <span className="text-white font-bold text-sm group-hover:text-[var(--primary)] transition-colors">
-                      {isEn ? "Active Markets & Stock Settings" : "Piyasa & Borsa Tercihleri"}
-                    </span>
-                    <span className="text-xs text-[var(--on-surface-variant)]">
-                      {isEn ? "BIST, US Stocks & Crypto selection" : "BIST, ABD ve Kripto seçimi"}
-                    </span>
-                  </div>
-                  <ArrowRight size={16} className="text-[var(--on-surface-variant)] group-hover:text-white transition-colors" />
-                </button>
                 <button
                   type="button"
                   onClick={() => setIsPwaGuideOpen(true)}
@@ -483,7 +469,7 @@ export function ProfileView({ initialUser, financeData }: { initialUser: { name:
                     onClick={() => setWorkoutTab('routine')}
                     className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all flex items-center gap-1.5 cursor-pointer ${
                       workoutTab === 'routine'
-                        ? 'bg-[var(--primary)] text-white shadow-md'
+                        ? 'bg-[var(--primary)] text-black shadow-md'
                         : 'text-white/60 hover:text-white hover:bg-white/5'
                     }`}
                   >
@@ -528,7 +514,7 @@ export function ProfileView({ initialUser, financeData }: { initialUser: { name:
                     </label>
                     <button
                       onClick={() => { setSelectedWorkoutDay(null); setActiveSheet('manageWorkoutRoutine'); }}
-                      className="px-3.5 py-1.5 rounded-lg border border-[var(--primary)] text-[var(--primary)] font-bold text-xs hover:bg-[var(--primary)] hover:text-white transition-colors flex items-center gap-1.5 cursor-pointer"
+                      className="px-3.5 py-1.5 rounded-lg border border-[var(--primary)] text-[var(--primary)] font-bold text-xs hover:bg-[var(--primary)] hover:text-black transition-colors flex items-center gap-1.5 cursor-pointer"
                     >
                       <Plus size={14} /> {isEn ? "+ Add Day / Split" : "+ Gün / Program Ekle"}
                     </button>
@@ -554,7 +540,7 @@ export function ProfileView({ initialUser, financeData }: { initialUser: { name:
                   </div>
                   <button
                     onClick={() => { setSelectedWorkoutDay(null); setActiveSheet('manageWorkoutRoutine'); }}
-                    className="mt-1 px-4 py-2 bg-[var(--primary)] text-white font-bold text-xs rounded-lg hover:bg-[var(--primary-hover)] transition-all cursor-pointer"
+                    className="mt-1 px-4 py-2 bg-[var(--primary)] text-black font-bold text-xs rounded-lg hover:bg-[var(--primary-hover)] transition-all cursor-pointer"
                   >
                     {isEn ? "+ Add Workout Routine" : "+ Antrenman Programı Ekle"}
                   </button>
@@ -708,7 +694,7 @@ export function ProfileView({ initialUser, financeData }: { initialUser: { name:
           <button
             onClick={handlePasteJSONSubmit}
             disabled={!jsonText.trim()}
-            className="w-full py-3 bg-[var(--primary)] text-white rounded-xl font-bold text-sm hover:bg-[var(--primary-hover)] transition-all disabled:opacity-50"
+            className="w-full py-3 bg-[var(--primary)] text-black rounded-xl font-bold text-sm hover:bg-[var(--primary-hover)] transition-all disabled:opacity-50"
           >
             {isEn ? "Save JSON" : "JSON Kaydet"}
           </button>

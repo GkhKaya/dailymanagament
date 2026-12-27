@@ -357,11 +357,11 @@ export function AIPhotoMealModal({
                     }}
                     className={`text-[11px] px-2.5 py-1 rounded-lg border transition-all flex items-center gap-1.5 ${
                       isActive
-                        ? 'bg-purple-500/20 border-purple-500/50 text-purple-200 font-semibold'
+                        ? 'bg-[var(--primary)]/15 border-[var(--primary)]/50 text-white font-semibold'
                         : 'bg-white/5 border-white/10 text-white/70 hover:bg-white/10 hover:text-white'
                     }`}
                   >
-                    <Icon size={12} className={isActive ? 'text-purple-300' : 'text-white/60'} />
+                    <Icon size={12} className={isActive ? 'text-[var(--primary)]' : 'text-white/60'} />
                     {preset.label}
                   </button>
                 );
@@ -415,7 +415,7 @@ export function AIPhotoMealModal({
                       className="px-3 py-1.5 rounded-xl bg-emerald-500/30 hover:bg-emerald-500/50 backdrop-blur-md text-emerald-300 text-xs font-bold flex items-center gap-1.5 transition-colors border border-emerald-500/40"
                       title={isEn ? "Re-analyze with your new directive" : "Yeni direktifinizle yeniden analiz edin"}
                     >
-                      <Sparkles size={13} className="animate-pulse" /> {isEn ? 'Re-analyze' : 'Yeniden Analiz'}
+                      {isEn ? 'Re-analyze' : 'Yeniden Analiz'}
                     </button>
                     <button
                       type="button"

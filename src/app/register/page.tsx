@@ -32,11 +32,11 @@ export async function generateMetadata(props: PageProps): Promise<Metadata> {
       title: {
         absolute: "Create Free Account | DailyM - Personal Finance & Health Assistant",
       },
-      description: "Sign up for a free DailyM account; start managing calories, macros, multi-market stock portfolios, and your budget from a single dashboard.",
+      description: "Create a free DailyM account and track your calories, spending and daily routine from one screen.",
       alternates,
       openGraph: {
         title: "Create Free Account | DailyM - Personal Finance & Health Assistant",
-        description: "Sign up for a free DailyM account; start managing calories, macros, multi-market stock portfolios, and your budget from a single dashboard.",
+        description: "Create a free DailyM account and track your calories, spending and daily routine from one screen.",
         url: `${baseUrl}/register`,
         locale: "en_US",
         alternateLocale: ["tr_TR"],
@@ -46,13 +46,13 @@ export async function generateMetadata(props: PageProps): Promise<Metadata> {
 
   return {
     title: {
-      absolute: "Ücretsiz Hesap Oluştur | DailyM - Finans, Sağlık & Borsa",
+      absolute: "Ücretsiz Hesap Oluştur | DailyM",
     },
-    description: "Hemen ücretsiz DailyM hesabı açın; kalori takibi, makro hesaplama, borsa portföyü ve kişisel bütçenizi tek ekrandan yönetmeye başlayın.",
+    description: "Ücretsiz DailyM hesabı aç; kalorini, harcamalarını ve günlük düzenini tek ekrandan takip etmeye başla.",
     alternates,
     openGraph: {
-      title: "Ücretsiz Hesap Oluştur | DailyM - Finans, Sağlık & Borsa",
-      description: "Hemen ücretsiz DailyM hesabı açın; kalori takibi, makro hesaplama, borsa portföyü ve kişisel bütçenizi tek ekrandan yönetmeye başlayın.",
+      title: "Ücretsiz Hesap Oluştur | DailyM",
+      description: "Ücretsiz DailyM hesabı aç; kalorini, harcamalarını ve günlük düzenini tek ekrandan takip etmeye başla.",
       url: `${baseUrl}/register`,
       locale: "tr_TR",
       alternateLocale: ["en_US"],
@@ -72,8 +72,8 @@ export default async function Register(props: PageProps) {
     "@type": "WebPage",
     name: locale === 'en' ? "Create Free Account | DailyM" : "Ücretsiz Hesap Oluştur | DailyM",
     description: locale === 'en'
-      ? "Sign up for a free DailyM account; start managing calories, macros, and investments."
-      : "Hemen ücretsiz DailyM hesabı açın; kalori ve finans yönetimini tek ekrandan yapın.",
+      ? "Create a free DailyM account and track your calories, spending and daily routine from one screen."
+      : "Ücretsiz DailyM hesabı aç; kalorini, harcamalarını ve günlük düzenini tek ekrandan takip etmeye başla.",
     breadcrumb: breadcrumbs,
   };
 

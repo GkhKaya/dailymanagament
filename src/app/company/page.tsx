@@ -5,7 +5,7 @@ import { auth } from '@/lib/auth';
 import { getCompanyWorkspaceAction } from '@/actions/company';
 import { CompanyWorkspace } from '@/components/company/CompanyWorkspace';
 
-export const metadata: Metadata = { title: 'Şirketim | DailyM', robots: { index: false, follow: false } };
+export const metadata: Metadata = { title: 'Şirketim', robots: { index: false, follow: false } };
 
 export default async function CompanyPage() {
   const session = await auth.api.getSession({ headers: await headers() });

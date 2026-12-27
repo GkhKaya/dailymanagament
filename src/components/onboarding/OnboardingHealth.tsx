@@ -116,7 +116,7 @@ export function OnboardingHealth({ viewModel }: { viewModel: ReturnType<typeof i
         {/* Age / Birth Date */}
         <div className="flex flex-col gap-2">
           <div className="flex items-center justify-between">
-            <label className="text-caption text-[var(--on-surface-variant)] uppercase tracking-wider">
+            <label htmlFor="ob-age" className="text-caption text-[var(--on-surface-variant)] uppercase tracking-wider">
               {showDatePicker ? (isEn ? "Birth Date" : "Doğum Tarihi") : (isEn ? "Age" : "Yaş")}
             </label>
             <button
@@ -131,60 +131,69 @@ export function OnboardingHealth({ viewModel }: { viewModel: ReturnType<typeof i
           </div>
           {showDatePicker ? (
             <input 
+              id="ob-age"
               type="date" 
               value={birthDate}
               onChange={(e) => handleBirthDateChange(e.target.value)}
-              className="w-full bg-[rgba(255,255,255,0.03)] border border-[rgba(255,255,255,0.1)] rounded-2xl py-3 px-4 text-white focus:border-green-400 focus:outline-none transition-colors [color-scheme:dark]"
+              className="w-full bg-[rgba(255,255,255,0.03)] border border-[rgba(255,255,255,0.1)] rounded-2xl py-3 px-4 text-white focus:border-[var(--primary)] focus:outline-none transition-colors [color-scheme:dark]"
             />
           ) : (
             <input 
+              id="ob-age"
               type="number" 
+              inputMode="numeric"
               value={age}
               min="10"
               max="115"
               placeholder="25"
               onChange={(e) => handleAgeChange(e.target.value)}
-              className="w-full bg-[rgba(255,255,255,0.03)] border border-[rgba(255,255,255,0.1)] rounded-2xl py-3 px-4 text-white focus:border-green-400 focus:outline-none transition-colors"
+              className="w-full bg-[rgba(255,255,255,0.03)] border border-[rgba(255,255,255,0.1)] rounded-2xl py-3 px-4 text-white focus:border-[var(--primary)] focus:outline-none transition-colors"
             />
           )}
         </div>
         {/* Height */}
         <div className="flex flex-col gap-2">
-          <label className="text-caption text-[var(--on-surface-variant)] uppercase tracking-wider">
+          <label htmlFor="ob-height" className="text-caption text-[var(--on-surface-variant)] uppercase tracking-wider">
             {isEn ? "Height (cm)" : "Boy (cm)"}
           </label>
           <input 
+            id="ob-height"
             type="number" 
+            inputMode="numeric"
             value={height}
             onChange={(e) => setHeight(e.target.value)}
             placeholder="175"
-            className="w-full bg-[rgba(255,255,255,0.03)] border border-[rgba(255,255,255,0.1)] rounded-2xl py-3 px-4 text-white focus:border-green-400 focus:outline-none transition-colors"
+            className="w-full bg-[rgba(255,255,255,0.03)] border border-[rgba(255,255,255,0.1)] rounded-2xl py-3 px-4 text-white focus:border-[var(--primary)] focus:outline-none transition-colors"
           />
         </div>
         {/* Weight */}
         <div className="flex flex-col gap-2">
-          <label className="text-caption text-[var(--on-surface-variant)] uppercase tracking-wider">
+          <label htmlFor="ob-weight" className="text-caption text-[var(--on-surface-variant)] uppercase tracking-wider">
             {isEn ? "Weight (kg)" : "Kilo (kg)"}
           </label>
           <input 
+            id="ob-weight"
             type="number" 
+            inputMode="decimal"
             value={weight}
             onChange={(e) => setWeight(e.target.value)}
             placeholder="70"
-            className="w-full bg-[rgba(255,255,255,0.03)] border border-[rgba(255,255,255,0.1)] rounded-2xl py-3 px-4 text-white focus:border-green-400 focus:outline-none transition-colors"
+            className="w-full bg-[rgba(255,255,255,0.03)] border border-[rgba(255,255,255,0.1)] rounded-2xl py-3 px-4 text-white focus:border-[var(--primary)] focus:outline-none transition-colors"
           />
         </div>
         {/* Target Weight */}
         <div className="flex flex-col gap-2">
-          <label className="text-caption text-[var(--on-surface-variant)] uppercase tracking-wider">
+          <label htmlFor="ob-target" className="text-caption text-[var(--on-surface-variant)] uppercase tracking-wider">
             {isEn ? "Target Weight" : "Hedef Kilo"}
           </label>
           <input 
+            id="ob-target"
             type="number" 
+            inputMode="decimal"
             value={targetWeight}
             onChange={(e) => setTargetWeight(e.target.value)}
             placeholder="65"
-            className="w-full bg-[rgba(255,255,255,0.03)] border border-[rgba(255,255,255,0.1)] rounded-2xl py-3 px-4 text-white focus:border-green-400 focus:outline-none transition-colors"
+            className="w-full bg-[rgba(255,255,255,0.03)] border border-[rgba(255,255,255,0.1)] rounded-2xl py-3 px-4 text-white focus:border-[var(--primary)] focus:outline-none transition-colors"
           />
         </div>
       </div>

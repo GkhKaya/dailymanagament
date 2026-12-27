@@ -3,11 +3,10 @@ import {
   AccountType, 
   TransactionType, 
   CategoryType, 
-  DebtDirection,
-  StockTradeType
+  DebtDirection
 } from './Enums';
 
-export type DashboardMode = 'overview' | 'health' | 'finance' | 'stocks' | 'health-analysis' | 'finance-analysis' | 'stocks-analysis';
+export type DashboardMode = 'overview' | 'health' | 'finance' | 'health-analysis' | 'finance-analysis';
 
 // ── Health Data Models ──
 export interface MealInfo {
@@ -128,87 +127,4 @@ export interface FinanceDataDTO {
   currentPeriodStartedAt?: string | null; // start of the current finance page; earlier records are archived
   currentPeriodName?: string | null; // name chosen for the current page, e.g. "2027"
   pageSetupPending?: boolean; // the current page was opened with accounts reset and is not set up yet
-}
-
-// ── Stock & Portfolio Data Models ──
-export interface StockTradeDTO {
-  id: string;
-  account?: string;
-  symbol: string;
-  name?: string;
-  assetType: 'stock' | 'fund' | 'crypto';
-  type: 'buy' | 'sell';
-  lots: number;
-  price: number;
-  total_amount: number;
-  date: string;       // Formatted date (DD.MM.YYYY)
-  rawDate: string;    // ISO string
-  time?: string;      // e.g. "14:30"
-  has_time?: boolean;
-  notes?: string;
-  market?: 'bist' | 'us' | 'crypto';
-  currency?: string;
-  cost_basis?: number;
-  total_cost?: number;
-  realized_pnl?: number;
-  realized_pnl_percent?: number;
-  holding_days?: number;
-  holding_hours?: number;
-  holding_duration_text?: string;
-  holding_duration_en?: string;
-  created_at?: string;
-}
-
-export interface StockPositionDTO {
-  id: string;
-  symbol: string;
-  name?: string;
-  assetType: 'stock' | 'fund' | 'crypto';
-  market?: 'bist' | 'us' | 'crypto';
-  currency?: string;
-  total_lots: number;
-  average_cost: number;
-  total_cost: number;
-  current_price?: number;
-  open_price?: number;
-  close_price?: number;
-  day_change_percent?: number;
-  price_updated_at?: string;
-  current_value?: number;
-  unrealized_pnl?: number;
-  unrealized_pnl_percent?: number;
-  last_trade_date?: string;
-}
-
-export interface KnownStockDTO {
-  symbol: string;
-  name: string;
-  market?: 'bist' | 'us' | 'crypto';
-  currency?: string;
-  isCustom?: boolean;
-}
-
-export interface StockPortfolioDTO {
-  positions: StockPositionDTO[];
-  closedPositions: StockPositionDTO[];
-  realizedTrades: StockTradeDTO[];
-  allTrades: StockTradeDTO[];
-  knownStocks: KnownStockDTO[];
-  activeMarkets?: string[];
-  accounts?: string[];
-  selectedAccount?: string;
-  totals: {
-    totalInvestedCost: number;        // Açık pozisyonlardaki toplam maliyet
-    totalCurrentValue: number;         // Açık pozisyonlardaki güncel değer (varsa)
-    totalUnrealizedPnl: number;        // Açık pozisyonlardaki potansiyel K/Z
-    totalUnrealizedPnlPercent: number; // Açık pozisyonlar potansiyel K/Z %
-    totalRealizedPnl: number;          // Toplam gerçekleşen kar/zarar ₺
-    totalRealizedPnlPercent: number;   // Toplam gerçekleşen kar/zarar %
-    winningTradesCount: number;        // Kârlı satış adedi
-    losingTradesCount: number;         // Zararlı satış adedi
-    winRate: number;                   // Başarı yüzdesi %
-    totalBuyVolume: number;            // Toplam yapılan alış hacmi
-    totalSellVolume: number;           // Toplam yapılan satış hacmi
-    topProfitableSymbol?: { symbol: string; pnl: number };
-  };
 }

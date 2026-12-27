@@ -675,11 +675,10 @@ export function AddMealForm({ onClose, onSuccess, currentDate, onOpenAIPhoto }: 
         <button
           type="button"
           onClick={onOpenAIPhoto}
-          className="w-full py-3 px-4 rounded-2xl bg-gradient-to-r from-emerald-500/20 via-emerald-500/10 to-emerald-500/20 hover:from-emerald-500/30 hover:to-emerald-500/30 border border-emerald-500/30 text-emerald-400 text-xs font-bold transition-all shadow-md flex items-center justify-center gap-2 group cursor-pointer"
+          className="w-full py-3 px-4 rounded-2xl bg-emerald-500/10 hover:bg-emerald-500/20 border border-emerald-500/30 text-emerald-400 text-xs font-bold transition-all shadow-md flex items-center justify-center gap-2 group cursor-pointer"
         >
           <Camera size={18} className="group-hover:scale-110 transition-transform" />
-          <Sparkles size={16} className="animate-pulse" />
-          <span>{isEn ? "Analyze & Add Food with Photo (AI)" : "Fotoğrafla yemek ekle (yapay zekâ)"}</span>
+                    <span>{isEn ? "Add from a photo" : "Fotoğraftan ekle"}</span>
         </button>
       )}
 
@@ -709,7 +708,7 @@ export function AddMealForm({ onClose, onSuccess, currentDate, onOpenAIPhoto }: 
               {tab === 'new' 
                 ? (isEn ? 'Search & AI' : 'Besin Ara') 
                 : tab === 'manual' 
-                ? (isEn ? 'Manual Entry' : 'Manuel Giriş') 
+                ? (isEn ? 'Manual Entry' : 'Elle Gir') 
                 : (isEn ? 'Saved' : 'Kaydedilenler')}
             </span>
           </button>
@@ -782,10 +781,10 @@ export function AddMealForm({ onClose, onSuccess, currentDate, onOpenAIPhoto }: 
               <button
                 type="button"
                 onClick={() => { setSearchStep('prompt_form'); setShowDropdown(false); }}
-                className="flex min-h-11 w-full items-center justify-center gap-2 rounded-2xl border border-purple-400/25 bg-purple-500/10 px-4 text-sm font-bold text-purple-200 transition-colors hover:bg-purple-500/15"
+                className="flex min-h-11 w-full items-center justify-center gap-2 rounded-2xl border border-[var(--primary)]/25 bg-[var(--primary)]/10 px-4 text-sm font-bold text-white transition-colors hover:bg-[var(--primary)]/15"
               >
-                <Sparkles size={17} className="text-purple-300" />
-                {isEn ? 'Describe a meal with AI' : 'Yapay zekâ ile tarif / porsiyon hesapla'}
+                <Sparkles size={17} className="text-[var(--primary)]" />
+                {isEn ? 'Describe what you ate' : 'Yediğini yazarak hesapla'}
               </button>
               {/* Input */}
               <div className="relative group">
@@ -802,14 +801,14 @@ export function AddMealForm({ onClose, onSuccess, currentDate, onOpenAIPhoto }: 
                   value={searchQuery}
                   onChange={e => { setSearchQuery(e.target.value); setSelectedFood(null); setShowDropdown(true); }}
                   onFocus={() => setShowDropdown(true)}
-                  placeholder={isEn ? "Search food (e.g. Rice, Chicken, Oatmeal...)" : "Türkçe yemek arayın (Örn: Bulgur, Tavuk...)"}
+                  placeholder={isEn ? "Search food (e.g. rice)" : "Yemek ara (ör. bulgur)"}
                   className="w-full bg-[#16161F] border-2 border-[rgba(255,255,255,0.06)] rounded-2xl py-4 pl-12 pr-4 text-[15px] font-medium text-white focus:outline-none focus:border-[var(--primary)] focus:shadow-[0_0_20px_rgba(var(--primary-rgb),0.12)] transition-all placeholder:text-[var(--on-surface-variant)] placeholder:font-normal"
                 />
               </div>
 
               {/* Direct manual entry link */}
               <div className="flex items-center justify-between px-2 text-xs">
-                <span className="text-[var(--on-surface-variant)]">{isEn ? "Not in food list?" : "Listede bulamadınız mı?"}</span>
+                <span className="text-[var(--on-surface-variant)]">{isEn ? "Not in food list?" : "Bulamadın mı?"}</span>
                 <button
                   type="button"
                   onClick={() => {
@@ -822,7 +821,7 @@ export function AddMealForm({ onClose, onSuccess, currentDate, onOpenAIPhoto }: 
                   className="text-[var(--primary)] hover:underline font-semibold flex items-center gap-1.5 cursor-pointer py-1"
                 >
                   <PenTool size={13} />
-                  <span>{isEn ? "Add without DB" : "Listeye eklemeden elle gir"}</span>
+                  <span>{isEn ? "Enter it yourself" : "Elle gir"}</span>
                 </button>
               </div>
 
@@ -849,7 +848,7 @@ export function AddMealForm({ onClose, onSuccess, currentDate, onOpenAIPhoto }: 
                           <div className="flex flex-col min-w-0">
                             <div className="text-[13px] font-semibold text-white truncate flex items-center gap-1.5 flex-wrap">
                               {food.is_custom && (
-                                <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-purple-500/20 text-purple-300 border border-purple-500/30 shrink-0">
+                                <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-[var(--primary)]/15 text-[var(--primary)] border border-[var(--primary)]/30 shrink-0">
                                   {isAbroad() || getLocale() === 'en' ? 'Custom' : 'Özelim'}
                                 </span>
                               )}
@@ -890,8 +889,8 @@ export function AddMealForm({ onClose, onSuccess, currentDate, onOpenAIPhoto }: 
                           onMouseDown={(e) => { e.preventDefault(); setSearchStep('gemini_form'); setShowDropdown(false); }}
                           className="flex-1 px-4 py-3 flex items-center gap-2 cursor-pointer hover:bg-[rgba(139,92,246,0.08)] transition-colors border-r border-[rgba(255,255,255,0.05)]"
                         >
-                          <Sparkles size={16} className="text-purple-400 shrink-0" />
-                          <span className="text-[12px] text-purple-300 font-medium">
+                          <Sparkles size={16} className="text-[var(--primary)] shrink-0" />
+                          <span className="text-[12px] text-[var(--primary)] font-medium">
                             {isAbroad() || getLocale() === 'en' ? 'Find with AI' : 'AI ile Bul'}
                           </span>
                         </div>
@@ -923,8 +922,8 @@ export function AddMealForm({ onClose, onSuccess, currentDate, onOpenAIPhoto }: 
                           onMouseDown={(e) => { e.preventDefault(); setSearchStep('gemini_form'); setShowDropdown(false); }}
                           className="flex-1 px-4 py-3 flex items-center justify-center gap-2 cursor-pointer hover:bg-[rgba(139,92,246,0.08)] transition-colors border-r border-[rgba(255,255,255,0.05)]"
                         >
-                          <Sparkles size={16} className="text-purple-400 shrink-0" />
-                          <span className="text-[12px] text-purple-300 font-medium">{isEn ? "Find with AI" : "AI ile Bul"}</span>
+                          <Sparkles size={16} className="text-[var(--primary)] shrink-0" />
+                          <span className="text-[12px] text-[var(--primary)] font-medium">{isEn ? "Find with AI" : "AI ile Bul"}</span>
                         </div>
                         <div
                           onMouseDown={(e) => {
@@ -977,10 +976,10 @@ export function AddMealForm({ onClose, onSuccess, currentDate, onOpenAIPhoto }: 
               )}
 
               {searchStep === 'prompt_form' && (
-                <section className="mt-2 flex flex-col gap-3 rounded-2xl border border-purple-400/25 bg-purple-500/[0.07] p-4 animate-fade-in">
+                <section className="mt-2 flex flex-col gap-3 rounded-2xl border border-[var(--primary)]/25 bg-[var(--primary)]/[0.06] p-4 animate-fade-in">
                   <div className="flex items-start gap-2">
-                    <Sparkles size={17} className="mt-0.5 shrink-0 text-purple-300" />
-                    <div><h3 className="text-sm font-bold text-purple-100">{isEn ? 'Describe what you ate' : 'Yediğini anlat'}</h3><p className="mt-0.5 text-xs leading-5 text-purple-100/65">{isEn ? 'For example: I ate one quarter of the dessert made with 1 pudding packet and half a biscuit packet.' : 'Örn: 1 paket puding ve yarım paket petibörle yaptığım tatlının dörtte birini yedim.'}</p></div>
+                    <Sparkles size={17} className="mt-0.5 shrink-0 text-[var(--primary)]" />
+                    <div><h3 className="text-sm font-bold text-white">{isEn ? 'Describe what you ate' : 'Yediğini anlat'}</h3><p className="mt-0.5 text-xs leading-5 text-white/65">{isEn ? 'For example: I ate one quarter of the dessert made with 1 pudding packet and half a biscuit packet.' : 'Örn: 1 paket puding ve yarım paket petibörle yaptığım tatlının dörtte birini yedim.'}</p></div>
                   </div>
                   <textarea
                     value={promptMealText}
@@ -988,23 +987,23 @@ export function AddMealForm({ onClose, onSuccess, currentDate, onOpenAIPhoto }: 
                     maxLength={1500}
                     rows={4}
                     placeholder={isEn ? 'Write ingredients, amounts and how much you ate…' : 'Malzemeleri, miktarları ve ne kadar yediğini yaz…'}
-                    className="w-full resize-y rounded-xl border border-white/10 bg-black/25 p-3 text-sm text-white outline-none transition placeholder:text-white/35 focus:border-purple-400"
+                    className="w-full resize-y rounded-xl border border-white/10 bg-black/25 p-3 text-sm text-white outline-none transition placeholder:text-white/35 focus:border-[var(--primary)]"
                   />
                   <label className="flex min-h-11 cursor-pointer items-center justify-between gap-3 rounded-xl border border-white/10 bg-black/15 px-3">
                     <span><span className="block text-sm font-semibold text-white">{isEn ? 'Use database references' : 'Veritabanı referanslarını kullan'}</span><span className="block text-xs text-white/45">{isEn ? 'Reads existing foods only; never saves a new food.' : 'Yalnızca mevcut besinleri okur; yeni besin kaydetmez.'}</span></span>
                     <input type="checkbox" checked={promptMealUseDatabase} onChange={(event) => setPromptMealUseDatabase(event.target.checked)} className="h-5 w-5 accent-[var(--primary)]" />
                   </label>
-                  <button type="button" onClick={handlePromptMealCalculation} disabled={!promptMealText.trim()} className="flex min-h-11 items-center justify-center gap-2 rounded-xl bg-purple-500 px-4 text-sm font-bold text-white transition hover:bg-purple-400 disabled:cursor-not-allowed disabled:opacity-45"><Sparkles size={16} />{isEn ? 'Calculate with AI' : 'AI ile hesapla'}</button>
+                  <button type="button" onClick={handlePromptMealCalculation} disabled={!promptMealText.trim()} className="flex min-h-11 items-center justify-center gap-2 rounded-xl bg-[var(--primary)] px-4 text-sm font-bold text-black transition hover:bg-[var(--primary-hover)] disabled:cursor-not-allowed disabled:opacity-45"><Sparkles size={16} />{isEn ? 'Calculate with AI' : 'AI ile hesapla'}</button>
                 </section>
               )}
 
               {searchStep === 'prompt_result' && promptMealResult && (
-                <section className="mt-2 flex flex-col gap-3 rounded-2xl border border-purple-400/25 bg-purple-500/[0.07] p-4 animate-fade-in">
-                  <div className="flex items-start justify-between gap-3"><div><h3 className="flex items-center gap-2 text-sm font-bold text-purple-100"><Sparkles size={17} className="text-purple-300" />{isEn ? 'AI day summary' : 'AI günlük özeti'}</h3><p className="mt-1 text-xs text-purple-100/65">{isEn ? 'Unlabelled foods were assigned to Snack. Remove anything before saving.' : 'Zamanı belirtilmeyen ürünler Ara Öğün’e atandı. Kaydetmeden önce istemediklerini çıkar.'}</p></div><button type="button" onClick={handleClearSelection} className="flex min-h-11 min-w-11 items-center justify-center rounded-xl text-white/55 hover:bg-white/10"><X size={17} /></button></div>
+                <section className="mt-2 flex flex-col gap-3 rounded-2xl border border-[var(--primary)]/25 bg-[var(--primary)]/[0.06] p-4 animate-fade-in">
+                  <div className="flex items-start justify-between gap-3"><div><h3 className="flex items-center gap-2 text-sm font-bold text-white"><Sparkles size={17} className="text-[var(--primary)]" />{isEn ? 'AI day summary' : 'AI günlük özeti'}</h3><p className="mt-1 text-xs text-white/65">{isEn ? 'Unlabelled foods were assigned to Snack. Remove anything before saving.' : 'Zamanı belirtilmeyen ürünler Ara Öğün’e atandı. Kaydetmeden önce istemediklerini çıkar.'}</p></div><button type="button" onClick={handleClearSelection} className="flex min-h-11 min-w-11 items-center justify-center rounded-xl text-white/55 hover:bg-white/10"><X size={17} /></button></div>
                   <div className="max-h-80 space-y-2 overflow-y-auto pr-1">
                     {promptMealResult.items.map((item, index) => {
                       const mealLabel = item.meal_type === 'breakfast' ? (isEn ? 'Breakfast' : 'Kahvaltı') : item.meal_type === 'lunch' ? (isEn ? 'Lunch' : 'Öğle') : item.meal_type === 'dinner' ? (isEn ? 'Dinner' : 'Akşam') : (isEn ? 'Snack' : 'Ara Öğün');
-                      return <article key={`${item.food_name}-${index}`} className="flex items-center justify-between gap-3 rounded-xl border border-white/10 bg-black/20 p-3"><div className="min-w-0"><p className="truncate text-sm font-bold text-white">{item.food_name}</p><p className="mt-0.5 text-xs text-white/50">{mealLabel} · {item.serving_description}</p><p className="mt-1 text-xs text-purple-200">{item.calculated.calories} kcal · P {item.calculated.protein_g}g · K {item.calculated.carbs_g}g · Y {item.calculated.fat_g}g</p></div><button type="button" aria-label={isEn ? 'Remove food' : 'Ürünü çıkar'} onClick={() => setPromptMealResult({ items: promptMealResult.items.filter((_, itemIndex) => itemIndex !== index) })} className="flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-xl text-red-300 hover:bg-red-500/10"><Trash2 size={16} /></button></article>;
+                      return <article key={`${item.food_name}-${index}`} className="flex items-center justify-between gap-3 rounded-xl border border-white/10 bg-black/20 p-3"><div className="min-w-0"><p className="truncate text-sm font-bold text-white">{item.food_name}</p><p className="mt-0.5 text-xs text-white/50">{mealLabel} · {item.serving_description}</p><p className="mt-1 text-xs text-white">{item.calculated.calories} kcal · P {item.calculated.protein_g}g · K {item.calculated.carbs_g}g · Y {item.calculated.fat_g}g</p></div><button type="button" aria-label={isEn ? 'Remove food' : 'Ürünü çıkar'} onClick={() => setPromptMealResult({ items: promptMealResult.items.filter((_, itemIndex) => itemIndex !== index) })} className="flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-xl text-red-300 hover:bg-red-500/10"><Trash2 size={16} /></button></article>;
                     })}
                   </div>
                   <button type="button" onClick={handlePromptMealAddAll} disabled={isPromptMealSaving || promptMealResult.items.length === 0} className="flex min-h-11 items-center justify-center gap-2 rounded-xl bg-[var(--primary)] px-4 text-sm font-bold text-black transition hover:bg-[var(--primary-hover)] disabled:cursor-not-allowed disabled:opacity-45">{isPromptMealSaving ? <Loader2 size={17} className="animate-spin" /> : <Check size={17} />}{isEn ? 'Add all to meals' : 'Tümünü öğünlere ekle'}</button>
@@ -1015,8 +1014,8 @@ export function AddMealForm({ onClose, onSuccess, currentDate, onOpenAIPhoto }: 
               {searchStep === 'gemini_form' && (
                 <div className="flex flex-col gap-3 p-4 bg-[rgba(139,92,246,0.05)] border border-[rgba(139,92,246,0.2)] rounded-2xl animate-fade-in">
                   <div className="flex items-center gap-2 mb-1">
-                    <Sparkles size={16} className="text-purple-400" />
-                    <span className="text-[13px] font-semibold text-purple-200">{isEn ? "Find Nutrition with AI" : "AI ile Besin Değeri Bul"}</span>
+                    <Sparkles size={16} className="text-[var(--primary)]" />
+                    <span className="text-[13px] font-semibold text-white">{isEn ? "Find Nutrition with AI" : "AI ile Besin Değeri Bul"}</span>
                   </div>
                   
                   <div className="flex flex-col gap-2">
@@ -1030,7 +1029,7 @@ export function AddMealForm({ onClose, onSuccess, currentDate, onOpenAIPhoto }: 
                       <select
                         value={unitType}
                         onChange={(e) => setUnitType(e.target.value as any)}
-                        className="flex-1 bg-[#1A1A26] border border-[rgba(255,255,255,0.1)] rounded-xl py-2 px-3 text-sm text-white focus:outline-none focus:border-purple-500 transition-all cursor-pointer"
+                        className="flex-1 bg-[#1A1A26] border border-[rgba(255,255,255,0.1)] rounded-xl py-2 px-3 text-sm text-white focus:outline-none focus:border-[var(--primary)] transition-all cursor-pointer"
                       >
                         {['gram', 'adet', 'kase', 'bardak', 'tabak', 'çay kaşığı', 'tatlı kaşığı', 'çorba kaşığı', 'yemek kaşığı'].map(u => (
                           <option key={u} value={u} className="bg-[#1A1A26]">{u}</option>
@@ -1042,7 +1041,7 @@ export function AddMealForm({ onClose, onSuccess, currentDate, onOpenAIPhoto }: 
                   <button
                     type="button"
                     onClick={handleGeminiSearch}
-                    className="w-full mt-2 py-2.5 bg-purple-500 hover:bg-purple-600 text-white text-sm font-semibold rounded-xl transition-colors flex items-center justify-center gap-2 cursor-pointer"
+                    className="w-full mt-2 py-2.5 bg-[var(--primary)] hover:bg-[var(--primary-hover)] text-black text-sm font-semibold rounded-xl transition-colors flex items-center justify-center gap-2 cursor-pointer"
                   >
                     <Sparkles size={16} /> {isEn ? "Calculate with AI" : "AI ile Hesapla"}
                   </button>
@@ -1162,9 +1161,9 @@ export function AddMealForm({ onClose, onSuccess, currentDate, onOpenAIPhoto }: 
               {(searchStep === 'gemini_loading' || searchStep === 'manual_loading' || searchStep === 'prompt_loading') && (
                 <div className="flex flex-col items-center gap-3 py-6 animate-fade-in">
                   <div className={`w-10 h-10 rounded-full flex items-center justify-center ${searchStep === 'gemini_loading' || searchStep === 'prompt_loading' ? 'bg-[rgba(139,92,246,0.15)]' : 'bg-[rgba(var(--primary-rgb),0.15)]'}`}>
-                    {searchStep === 'gemini_loading' || searchStep === 'prompt_loading' ? <Sparkles size={18} className="text-purple-400 animate-pulse" /> : <Loader2 size={18} className="text-[var(--primary)] animate-spin" />}
+                    {searchStep === 'gemini_loading' || searchStep === 'prompt_loading' ? <Sparkles size={18} className="text-[var(--primary)] animate-pulse" /> : <Loader2 size={18} className="text-[var(--primary)] animate-spin" />}
                   </div>
-                  <span className={`text-[13px] animate-pulse ${searchStep === 'gemini_loading' ? 'text-purple-300' : 'text-[var(--primary)]'}`}>
+                  <span className={`text-[13px] animate-pulse ${searchStep === 'gemini_loading' ? 'text-[var(--primary)]' : 'text-[var(--primary)]'}`}>
                     {searchStep === 'gemini_loading' || searchStep === 'prompt_loading' ? (isEn ? 'AI is calculating nutrition...' : 'AI besin değerlerini hesaplıyor...') : (isEn ? 'Saving to database...' : 'Veritabanına kaydediliyor...')}
                   </span>
                 </div>
@@ -1178,7 +1177,7 @@ export function AddMealForm({ onClose, onSuccess, currentDate, onOpenAIPhoto }: 
                 <div className="flex-1 min-w-0">
                   <div className="text-[14px] font-semibold text-white truncate flex items-center gap-1.5 flex-wrap">
                     {selectedFood.is_custom && (
-                      <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-purple-500/20 text-purple-300 border border-purple-500/30 shrink-0">
+                      <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-[var(--primary)]/15 text-[var(--primary)] border border-[var(--primary)]/30 shrink-0">
                         {isEn ? "Custom" : "Özelim"}
                       </span>
                     )}

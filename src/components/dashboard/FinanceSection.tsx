@@ -240,7 +240,7 @@ export function FinanceSection({ data, isOverview = true, onOpenSheet, onShowAna
               onClick={() => onOpenSheet && onOpenSheet('transaction')}
               aria-label={isEn ? "Add transaction" : "İşlem ekle"}
               title={isEn ? "Add Transaction" : "İşlem Ekle"}
-              className="w-7 h-7 sm:w-6 sm:h-6 rounded-full border border-[var(--primary)] text-[var(--primary)] flex items-center justify-center hover:bg-[var(--primary)] hover:text-white transition-colors cursor-pointer"
+              className="w-7 h-7 sm:w-6 sm:h-6 rounded-full border border-[var(--primary)] text-[var(--primary)] flex items-center justify-center hover:bg-[var(--primary)] hover:text-black transition-colors cursor-pointer"
             >
               <Plus size={14} />
             </button>

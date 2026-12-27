@@ -6,7 +6,7 @@ import { completeHealthSetupAction } from '@/actions/health-periods';
 import { calculateTargetCalories } from '@/lib/calories';
 import { getLocale, isAbroad } from '@/lib/i18n';
 
-export type OnboardingStep = 'welcome' | 'residence' | 'health' | 'finance' | 'categories' | 'markets';
+export type OnboardingStep = 'welcome' | 'residence' | 'health' | 'finance' | 'categories';
 
 export function useOnboardingViewModel(
   initialResidenceCompleted: boolean = false,
@@ -26,7 +26,7 @@ export function useOnboardingViewModel(
   // -- Step Control --
   // If initialStep is passed from server searchParams, use it directly so SSR and client match identically
   const [currentStep, setCurrentStep] = useState<OnboardingStep>(() => {
-    if (initialStep && ['welcome', 'residence', 'health', 'finance', 'categories', 'markets'].includes(initialStep)) {
+    if (initialStep && ['welcome', 'residence', 'health', 'finance', 'categories'].includes(initialStep)) {
       return initialStep;
     }
     return initialResidenceCompleted ? 'welcome' : 'residence';
@@ -43,7 +43,7 @@ export function useOnboardingViewModel(
       if (stepParam === 'health') {
         setCurrentStep('health');
         setIsDirectHealthStep(true);
-      } else if (stepParam && ['welcome', 'residence', 'health', 'finance', 'categories', 'markets'].includes(stepParam)) {
+      } else if (stepParam && ['welcome', 'residence', 'health', 'finance', 'categories'].includes(stepParam)) {
         setCurrentStep(stepParam);
       }
 

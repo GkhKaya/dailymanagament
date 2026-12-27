@@ -24,7 +24,6 @@ export interface IUser extends Document {
     is_abroad?: boolean;
     language?: 'tr' | 'en';
     onboarding_residence_completed?: boolean;
-    active_markets?: string[];
     trading_accounts?: string[];
     prayer_location?: { province: string; district: string; timezone: string };
   };
@@ -55,7 +54,6 @@ const UserSchema: Schema = new Schema({
     is_abroad: { type: Boolean, default: false },
     language: { type: String, enum: ['tr', 'en'], default: 'tr' },
     onboarding_residence_completed: { type: Boolean, default: false },
-    active_markets: { type: [String], default: ['bist'] },
     trading_accounts: { type: [String], default: ['Ana Hesap', 'Demo Hesabı'] },
     prayer_location: {
       province: { type: String },

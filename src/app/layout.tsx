@@ -11,9 +11,9 @@ export const metadata: Metadata = {
   metadataBase: new URL(siteUrl),
   title: {
     template: "%s | DailyM",
-    default: "DailyM - Akıllı Kişisel Yönetim, Kalori, Finans & Borsa Asistanı",
+    default: "DailyM - Kalori, Bütçe ve Günlük Düzen Takibi",
   },
-  description: "DailyM ile günlük kalori ve beslenme takibi yapın, borsa portföyünüzü (BIST, ABD, Kripto) canlı yönetin, bütçenizi kontrol edin ve yapay zeka sesli asistanı ile hedeflerinize ulaşın.",
+  description: "Yediklerini, harcamalarını, uykunu ve alışkanlıklarını tek uygulamada takip et: kalori hedefi, gelir-gider, abonelikler, namaz vakitleri ve sesli kayıt.",
   keywords: [
     "DailyM",
     "kişisel yönetim",
@@ -21,9 +21,6 @@ export const metadata: Metadata = {
     "kalori sayacı",
     "makro besin hesaplama",
     "sağlık takibi",
-    "borsa takip",
-    "bist hisse takip",
-    "portföy yönetimi",
     "gelir gider takip",
     "bütçe planlama",
     "yapay zeka besin kaydı",
@@ -33,7 +30,6 @@ export const metadata: Metadata = {
     "macro tracker",
     "nutrition diary",
     "personal finance tracker",
-    "stock portfolio manager",
     "budget planner",
     "ai voice assistant"
   ],
@@ -58,8 +54,8 @@ export const metadata: Metadata = {
     locale: "tr_TR",
     alternateLocale: ["en_US"],
     url: siteUrl,
-    title: "DailyM - Akıllı Kişisel Yönetim, Kalori, Finans & Borsa Asistanı",
-    description: "Günlük kalori ve beslenme takibi, BIST ve küresel borsa portföy yönetimi, gelir-gider bütçe kontrolü ve yapay zeka sesli asistanı tek uygulamada.",
+    title: "DailyM - Kalori, Bütçe ve Günlük Düzen Takibi",
+    description: "Yediklerini, harcamalarını, uykunu ve alışkanlıklarını tek uygulamada takip et: kalori hedefi, gelir-gider, abonelikler, namaz vakitleri ve sesli kayıt.",
     siteName: "DailyM",
     images: [
       {
@@ -72,8 +68,8 @@ export const metadata: Metadata = {
   },
   twitter: {
     card: "summary_large_image",
-    title: "DailyM - Kişisel Yönetim Asistanı (Kalori, Finans, Borsa)",
-    description: "Günlük beslenme, borsa portföyü ve bütçenizi yapay zeka sesli asistanı desteğiyle tek bir yerden yönetin.",
+    title: "DailyM - Kalori, Bütçe ve Günlük Düzen Takibi",
+    description: "Yediklerini, harcamalarını, uykunu ve alışkanlıklarını tek uygulamada takip et: kalori hedefi, gelir-gider, abonelikler, namaz vakitleri ve sesli kayıt.",
     images: ["/assets/logo.png"],
     creator: "@dailym",
   },

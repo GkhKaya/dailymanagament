@@ -926,7 +926,7 @@ export function VoiceAssistantFAB({ onSuccess, currentDate }: { onSuccess?: () =
                                     <div className="flex flex-col min-w-0">
                                       <div className="text-[13px] font-bold text-white truncate flex items-center gap-1.5">
                                         {dbItem.is_custom && (
-                                          <span className="text-[9px] font-bold px-1.5 py-0.5 rounded bg-purple-500/20 text-purple-300 border border-purple-500/30 shrink-0">
+                                          <span className="text-[9px] font-bold px-1.5 py-0.5 rounded bg-[var(--primary)]/15 text-[var(--primary)] border border-[var(--primary)]/30 shrink-0">
                                             Özel
                                           </span>
                                         )}
@@ -1167,7 +1167,7 @@ export function VoiceAssistantFAB({ onSuccess, currentDate }: { onSuccess?: () =
                               <div className="flex flex-col min-w-0">
                                 <div className="text-[13px] font-semibold text-white truncate flex items-center gap-1.5 flex-wrap">
                                   {food.is_custom && (
-                                    <span className="text-[9px] font-bold px-1.5 py-0.5 rounded bg-purple-500/20 text-purple-300 border border-purple-500/30 shrink-0">
+                                    <span className="text-[9px] font-bold px-1.5 py-0.5 rounded bg-[var(--primary)]/15 text-[var(--primary)] border border-[var(--primary)]/30 shrink-0">
                                       Özel
                                     </span>
                                   )}

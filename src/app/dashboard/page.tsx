@@ -6,8 +6,8 @@ import { DashboardView } from "@/components/dashboard/DashboardView";
 import { buildAlternateLanguages } from "@/lib/seo-helpers";
 
 export const metadata: Metadata = {
-  title: "Gösterge Paneli | DailyM",
-  description: "DailyM kişisel yönetim paneli ile günlük kalori, beslenme, BIST ve küresel borsa portföyü ve gelir-gider takibinizi yapın.",
+  title: "Gösterge Paneli",
+  description: "DailyM panelinde günlük kalorini, beslenmeni, harcamalarını ve alışkanlıklarını takip et.",
   alternates: buildAlternateLanguages('/dashboard'),
   robots: {
     index: true,

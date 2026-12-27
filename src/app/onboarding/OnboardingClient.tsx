@@ -6,7 +6,6 @@ import { OnboardingWelcome } from '@/components/onboarding/OnboardingWelcome';
 import { OnboardingResidence } from '@/components/onboarding/OnboardingResidence';
 import { OnboardingHealth } from '@/components/onboarding/OnboardingHealth';
 import { OnboardingFinance } from '@/components/onboarding/OnboardingFinance';
-import { OnboardingMarkets } from '@/components/onboarding/OnboardingMarkets';
 
 export function OnboardingClient({ 
   initialCategories, 
@@ -41,8 +40,7 @@ export function OnboardingClient({
             width: viewModel.currentStep === 'welcome' ? '0%' : 
                    viewModel.currentStep === 'residence' ? '20%' : 
                    viewModel.currentStep === 'health' ? '40%' : 
-                   viewModel.currentStep === 'finance' || viewModel.currentStep === 'categories' ? '65%' : 
-                   viewModel.currentStep === 'markets' ? '85%' : '100%' 
+                   viewModel.currentStep === 'finance' || viewModel.currentStep === 'categories' ? '75%' : '100%' 
           }}
         />
       </div>
@@ -69,13 +67,6 @@ export function OnboardingClient({
 
         {(viewModel.currentStep === 'finance' || viewModel.currentStep === 'categories') && (
           <OnboardingFinance viewModel={viewModel} initialCategories={initialCategories} />
-        )}
-
-        {viewModel.currentStep === 'markets' && (
-          <OnboardingMarkets 
-            onComplete={viewModel.finishOnboarding} 
-            onSkip={viewModel.finishOnboarding} 
-          />
         )}
       </div>
     </div>

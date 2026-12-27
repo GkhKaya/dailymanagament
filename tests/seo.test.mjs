@@ -47,7 +47,7 @@ test('2. Schema.org JSON-LD generation (WebSite, WebApplication, Organization, F
   // English schemas
   const enSchemas = getWebsiteAndSoftwareJsonLd('en');
   const [enWebSite, enSoftware, , enFaq] = enSchemas;
-  assert.ok(enWebSite.description.includes('Smart Personal Management'));
+  assert.ok(enWebSite.description.includes('Calorie, budget'));
   assert.ok(enSoftware.description.includes('calorie tracking'));
   assert.equal(enFaq.mainEntity[0].name, 'What is DailyM and how does it work?');
 });

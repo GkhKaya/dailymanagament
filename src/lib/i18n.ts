@@ -155,17 +155,6 @@ export function formatCurrency(amount: number, overrideLocale?: string, override
   return new Intl.NumberFormat('tr-TR', { style: 'currency', currency: 'TRY' }).format(amount);
 }
 
-export function getStockCurrencySymbol(): string {
-  return '₺';
-}
-
-export function formatStockCurrency(value: number): string {
-  return `${value.toLocaleString("tr-TR", {
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2,
-  })} ₺`;
-}
-
 /**
  * Basic translation helper.
  * Example usage: t('auth.login')

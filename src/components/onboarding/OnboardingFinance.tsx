@@ -36,7 +36,7 @@ export function OnboardingFinance({ viewModel, initialCategories = [] }: { viewM
     window.scrollTo({ top: 0, behavior: 'smooth' });
     if (financeStep === 'account') setFinanceStep('debt');
     else if (financeStep === 'debt') setFinanceStep('category');
-    else viewModel.setCurrentStep('markets');
+    else finishOnboarding();
   };
 
   const handleCategorySuccess = async () => {
@@ -147,7 +147,7 @@ export function OnboardingFinance({ viewModel, initialCategories = [] }: { viewM
         >
           <span>
             {financeStep === 'category' 
-              ? (isEn ? 'Next: Markets' : 'Sonraki: Piyasalar') 
+              ? (isEn ? 'Finish setup' : 'Kurulumu bitir') 
               : (isEn ? 'Next Step' : 'Sonraki Adım')}
           </span>
           <ArrowRight size={20} />

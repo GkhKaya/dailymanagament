@@ -37,12 +37,14 @@ test('1. Translation files parity and completeness', () => {
   assert.ok(trJson.residence.saveButton, 'tr.json has residence.saveButton');
   assert.ok(enJson.residence.saveButton, 'en.json has residence.saveButton');
 
-  // Verify tabStocks exists
-  assert.equal(trJson.dashboard.tabStocks, 'Borsa');
-  assert.equal(enJson.dashboard.tabStocks, 'Stocks');
+  // The stocks tab was removed
+  assert.equal(trJson.dashboard.tabStocks, undefined);
+  assert.equal(enJson.dashboard.tabStocks, undefined);
 });
 
 test('2. Residence behavior: Abroad vs Turkey preferences', async () => {
+  const trTabFinance = JSON.parse(fs.readFileSync(new URL('../src/locales/tr.json', import.meta.url), 'utf8')).dashboard.tabFinance;
+  const enTabFinance = JSON.parse(fs.readFileSync(new URL('../src/locales/en.json', import.meta.url), 'utf8')).dashboard.tabFinance;
   // Test i18n logic
   const { t, getLocale, setLocale, isAbroad, setResidencePreferences } = await import('../src/lib/i18n.ts');
 
@@ -51,14 +53,14 @@ test('2. Residence behavior: Abroad vs Turkey preferences', async () => {
   assert.equal(isAbroad(), true, 'isAbroad() should return true for abroad user');
   assert.equal(getLocale(), 'en', 'Abroad resident must be in English');
   assert.equal(t('dashboard.tabOverview'), 'Overview');
-  assert.equal(t('dashboard.tabStocks'), 'Stocks');
+  assert.equal(t('dashboard.tabFinance'), enTabFinance);
 
   // Case B: Turkey resident defaults to Turkish
   setResidencePreferences({ country: 'TR', isAbroad: false, language: 'tr' });
   assert.equal(isAbroad(), false, 'isAbroad() should return false for TR user');
   assert.equal(getLocale(), 'tr', 'TR resident defaults to Turkish');
   assert.equal(t('dashboard.tabOverview'), 'Genel Bakış');
-  assert.equal(t('dashboard.tabStocks'), 'Borsa');
+  assert.equal(t('dashboard.tabFinance'), trTabFinance);
 
   // Case C: Turkey resident switches to English via toggle
   setLocale('en');

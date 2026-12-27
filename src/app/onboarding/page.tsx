@@ -2,7 +2,7 @@ import { Metadata } from 'next';
 import { getCategoriesAction } from '@/actions/finance';
 
 export const metadata: Metadata = {
-  title: "Hesap Kurulumu | DailyM",
+  title: "Hesap Kurulumu",
   robots: {
     index: false,
     follow: false,
@@ -20,7 +20,7 @@ export default async function OnboardingPage(props: {
 }) {
   const resolvedParams = props.searchParams ? await props.searchParams : {};
   const rawStep = typeof resolvedParams.step === 'string' ? resolvedParams.step : undefined;
-  const initialStep = (rawStep && ['welcome', 'residence', 'health', 'finance', 'categories', 'markets'].includes(rawStep))
+  const initialStep = (rawStep && ['welcome', 'residence', 'health', 'finance', 'categories'].includes(rawStep))
     ? (rawStep as OnboardingStep)
     : undefined;
 

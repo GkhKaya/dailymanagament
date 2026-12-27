@@ -3,7 +3,7 @@ import { trSinceDay } from '@/lib/tr-suffix';
 import { HealthDataDTO } from "@/models/DashboardTypes";
 import { t } from "@/lib/i18n";
 import { useTranslation } from "@/hooks/useTranslation";
-import { HeartPulse, ChevronLeft, ChevronRight, Activity, Plus, ChevronDown, ChevronUp, Download, Flame, Dumbbell, Footprints, Trash2, Pencil, Camera, Sparkles, ImageDown, Share2 } from "lucide-react";
+import { HeartPulse, ChevronLeft, ChevronRight, Activity, Plus, ChevronDown, ChevronUp, Download, Flame, Dumbbell, Footprints, Trash2, Pencil, Camera, ImageDown, Share2 } from "lucide-react";
 import { ExportPdfModal } from "@/components/ui/ExportPdfModal";
 import { SwipeableItem } from "@/components/ui/SwipeableItem";
 import { BottomSheet } from "@/components/ui/BottomSheet";
@@ -484,14 +484,13 @@ export function HealthSection({ data, isOverview = true, currentDate, onPrevDay,
               title={isEn ? "AI Food Analysis & Add with Photo" : "Fotoğraf ile AI Besin Analizi Et & Ekle"}
             >
               <Camera size={14} />
-              <Sparkles size={13} className="animate-pulse" />
-              <span className="hidden sm:inline">{isEn ? "AI Photo Meal" : "Fotoğrafla AI Ekle"}</span>
+              <span className="hidden sm:inline">{isEn ? "Photo meal" : "Fotoğrafla ekle"}</span>
             </button>
             <button 
               data-tour="health-add-meal"
               onClick={() => onOpenSheet && onOpenSheet('meal')}
               aria-label={isEn ? "Add meal" : "Öğün ekle"}
-              className="min-h-11 min-w-11 rounded-full border border-[var(--primary)] text-[var(--primary)] flex items-center justify-center hover:bg-[var(--primary)] hover:text-white transition-colors"
+              className="min-h-11 min-w-11 rounded-full border border-[var(--primary)] text-[var(--primary)] flex items-center justify-center hover:bg-[var(--primary)] hover:text-black transition-colors"
             >
               <Plus size={14} />
             </button>

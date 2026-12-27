@@ -2,12 +2,11 @@
 
 import React, { useState, useEffect } from 'react';
 import { createPortal } from 'react-dom';
-import { Calendar, CalendarRange, Download, FileText, Globe, Layers, X, TrendingUp } from 'lucide-react';
+import { Calendar, CalendarRange, Download, FileText, Globe, Layers, X } from 'lucide-react';
 import {
   getExportDataAction,
   getExportRangeDataAction,
   getFinanceExportDataAction,
-  getStocksExportDataAction,
   translateNutritionExportDataAction
 } from '@/actions/export';
 import {
@@ -15,8 +14,7 @@ import {
   generateDateRangePDF,
   generateFinancePDF,
   generateMonthlyPDF,
-  generateWeeklyPDF,
-  generateStocksPDF
+  generateWeeklyPDF
 } from '@/lib/pdfGenerator';
 import toast from 'react-hot-toast';
 
@@ -24,7 +22,7 @@ interface ExportPdfModalProps {
   isOpen: boolean;
   onClose: () => void;
   currentDate?: Date;
-  reportType?: 'health' | 'finance' | 'stocks';
+  reportType?: 'health' | 'finance';
 }
 
 function inputDate(date: Date) {
@@ -32,47 +30,22 @@ function inputDate(date: Date) {
   return offsetDate.toISOString().slice(0, 10);
 }
 
-function getStocksPeriodRange(type: 'daily' | 'weekly' | 'monthly', date: Date) {
-  const start = new Date(date);
-  const end = new Date(date);
-  if (type === 'weekly') {
-    const day = start.getDay() || 7;
-    start.setDate(start.getDate() - day + 1);
-    end.setTime(start.getTime());
-    end.setDate(end.getDate() + 6);
-  } else if (type === 'monthly') {
-    start.setDate(1);
-    end.setMonth(end.getMonth() + 1, 0);
-  }
-  return { startDate: inputDate(start), endDate: inputDate(end) };
-}
-
 export function ExportPdfModal({ isOpen, onClose, currentDate, reportType = 'health' }: ExportPdfModalProps) {
   const isFinance = reportType === 'finance';
-  const isStocks = reportType === 'stocks';
 
   const defaultEndDate = inputDate(currentDate || new Date());
   const [startDate, setStartDate] = useState(defaultEndDate);
   const [endDate, setEndDate] = useState(defaultEndDate);
-  const [selectedType, setSelectedType] = useState<'daily' | 'weekly' | 'monthly' | 'range'>(
-    isStocks ? 'monthly' : 'daily'
-  );
-  const [assetFilter, setAssetFilter] = useState<'all' | 'stock' | 'fund'>('all');
+  const [selectedType, setSelectedType] = useState<'daily' | 'weekly' | 'monthly' | 'range'>('daily');
   const [language, setLanguage] = useState<'tr' | 'en'>('tr');
   const [isLoading, setIsLoading] = useState(false);
   const [mounted, setMounted] = useState(false);
 
   useEffect(() => {
     setMounted(true);
-    if (isStocks) {
-      const range = getStocksPeriodRange('monthly', currentDate || new Date());
-      setStartDate(range.startDate);
-      setEndDate(range.endDate);
-      setSelectedType('monthly');
-    }
-  }, [reportType, currentDate, isStocks]);
+  }, []);
 
-  const isRange = isFinance || isStocks || selectedType === 'range';
+  const isRange = isFinance || selectedType === 'range';
 
   if (!isOpen) return null;
 
@@ -83,11 +56,7 @@ export function ExportPdfModal({ isOpen, onClose, currentDate, reportType = 'hea
     }
     setIsLoading(true);
     try {
-      if (isStocks) {
-        const res = await getStocksExportDataAction(startDate, endDate, assetFilter);
-        if (!res.success || !res.data) throw new Error(res.error || 'Borsa rapor verileri alınamadı.');
-        generateStocksPDF(res.userName || 'Kullanıcı', res.data);
-      } else if (isFinance) {
+      if (isFinance) {
         const res = await getFinanceExportDataAction(startDate, endDate);
         if (!res.success || !res.data) throw new Error(res.error || 'Rapor verileri alınamadı.');
         generateFinancePDF(res.userName || 'Kullanıcı', res.data);
@@ -157,7 +126,7 @@ export function ExportPdfModal({ isOpen, onClose, currentDate, reportType = 'hea
     }
   };
 
-  const title = isStocks ? 'Borsa & Portföy PDF Raporu' : isFinance ? 'Finans PDF Raporu' : 'Beslenme PDF Raporu';
+  const title = isFinance ? 'Finans PDF Raporu' : 'Beslenme PDF Raporu';
 
   if (!mounted) return null;
 
@@ -168,11 +137,11 @@ export function ExportPdfModal({ isOpen, onClose, currentDate, reportType = 'hea
         <div className="flex items-center justify-between border-b border-[rgba(255,255,255,0.06)] pb-4">
           <div className="flex items-center gap-3">
             <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-[var(--primary)]/10 text-[var(--primary)]">
-              {isStocks ? <TrendingUp size={21} /> : <CalendarRange size={21} />}
+              <CalendarRange size={21} />
             </div>
             <div>
               <h3 id="pdf-export-title" className="text-base font-bold text-white">{title} İndir</h3>
-              <p className="text-xs text-[var(--on-surface-variant)]">{isStocks || isFinance ? 'İki tarih arasındaki kayıtları seçin.' : 'Rapor formatını seçin.'}</p>
+              <p className="text-xs text-[var(--on-surface-variant)]">{isFinance ? 'İki tarih arasındaki kayıtları seçin.' : 'Rapor formatını seçin.'}</p>
             </div>
           </div>
           <button type="button" onClick={onClose} aria-label="Kapat" className="min-h-11 min-w-11 rounded-full text-[var(--on-surface-variant)] transition-colors hover:bg-white/5 hover:text-white"><X className="mx-auto" size={18} /></button>
@@ -194,11 +163,6 @@ export function ExportPdfModal({ isOpen, onClose, currentDate, reportType = 'hea
                   type="button"
                   onClick={() => {
                     setSelectedType(option.id as typeof selectedType);
-                    if (isStocks && option.id !== 'range') {
-                      const range = getStocksPeriodRange(option.id as 'daily' | 'weekly' | 'monthly', currentDate || new Date());
-                      setStartDate(range.startDate);
-                      setEndDate(range.endDate);
-                    }
                   }}
                   className={`flex min-h-11 items-center gap-2 rounded-xl border px-3 text-left text-sm font-semibold transition-colors ${active ? 'border-[var(--primary)] bg-[var(--primary)]/15 text-white' : 'border-[rgba(255,255,255,0.08)] bg-white/[0.02] text-[var(--on-surface-variant)] hover:bg-white/[0.05] hover:text-white'}`}
                 >
@@ -211,7 +175,7 @@ export function ExportPdfModal({ isOpen, onClose, currentDate, reportType = 'hea
         )}
 
         {/* Language Selector (Health/Nutrition Only) */}
-        {!isFinance && !isStocks && (
+        {!isFinance && (
           <div className="flex flex-col gap-2 rounded-xl border border-[rgba(255,255,255,0.06)] bg-white/[0.02] p-3">
             <div className="flex items-center justify-between">
               <span className="flex items-center gap-1.5 text-xs font-semibold text-white">
@@ -262,21 +226,8 @@ export function ExportPdfModal({ isOpen, onClose, currentDate, reportType = 'hea
           </label>
         </div>}
 
-        {isStocks && <div className="grid grid-cols-3 gap-2">
-          {[
-            { id: 'all', label: 'Hisse + Fon' },
-            { id: 'stock', label: 'Sadece Hisse' },
-            { id: 'fund', label: 'Sadece Fon' },
-          ].map(option => {
-            const active = assetFilter === option.id;
-            return <button key={option.id} type="button" onClick={() => setAssetFilter(option.id as typeof assetFilter)} className={`min-h-11 rounded-xl border px-2 text-xs font-bold transition-colors ${active ? 'border-[var(--primary)] bg-[var(--primary)]/15 text-white' : 'border-[rgba(255,255,255,0.08)] bg-white/[0.02] text-[var(--on-surface-variant)] hover:bg-white/[0.05] hover:text-white'}`}>{option.label}</button>;
-          })}
-        </div>}
-
         <p className="rounded-xl bg-white/[0.03] px-3 py-2.5 text-xs leading-5 text-[var(--on-surface-variant)]">
-          {isStocks
-            ? 'Seçilen dönemdeki hisse/fon işlemleri, gerçekleşen kâr/zararlar ve açık portföy özeti rapora eklenir.'
-            : isFinance
+          {isFinance
             ? 'Gelir, gider ve kart borcu ödeme işlemleri rapora eklenir.'
             : language === 'en'
             ? 'Besin isimleri, porsiyonlar, aktiviteler ve tüm rapor başlıkları Google Çeviri ile İngilizceye çevrilerek PDF oluşturulur.'
@@ -291,11 +242,11 @@ export function ExportPdfModal({ isOpen, onClose, currentDate, reportType = 'hea
 
         <div className="flex flex-col-reverse gap-2 pt-1 sm:flex-row sm:justify-end">
           <button type="button" onClick={onClose} className="min-h-11 rounded-xl px-4 text-sm font-semibold text-[var(--on-surface-variant)] hover:bg-white/5 hover:text-white">İptal</button>
-          <button type="button" onClick={handleExport} disabled={isLoading} className="flex min-h-11 items-center justify-center gap-2 rounded-xl bg-[var(--primary)] px-5 text-sm font-bold text-white transition-colors hover:bg-[var(--primary-hover)] disabled:cursor-not-allowed disabled:opacity-50">
+          <button type="button" onClick={handleExport} disabled={isLoading} className="flex min-h-11 items-center justify-center gap-2 rounded-xl bg-[var(--primary)] px-5 text-sm font-bold text-black transition-colors hover:bg-[var(--primary-hover)] disabled:cursor-not-allowed disabled:opacity-50">
             <Download size={16} />
             {isLoading
-              ? (language === 'en' && !isFinance && !isStocks ? 'Çevriliyor ve İndiriliyor...' : 'PDF İndiriliyor...')
-              : (language === 'en' && !isFinance && !isStocks ? 'English PDF İndir' : 'PDF İndir')}
+              ? (language === 'en' && !isFinance ? 'Çevriliyor ve İndiriliyor...' : 'PDF İndiriliyor...')
+              : (language === 'en' && !isFinance ? 'English PDF İndir' : 'PDF İndir')}
           </button>
         </div>
       </div>

@@ -1,4 +1,4 @@
-export type ProductTourMode = "overview" | "health" | "finance" | "stocks" | "stocks-analysis";
+export type ProductTourMode = "overview" | "health" | "finance";
 
 export type ProductTourStep = {
   title: string;
@@ -176,65 +176,7 @@ export const productTourSteps: ProductTourStep[] = [
     mode: "finance"
   },
 
-  // ── 4. BORSA & YATIRIM PORTFÖYÜ ──
-  {
-    title: "Borsa & Yatırım Portföyü",
-    titleEn: "Stocks & Investment Portfolio",
-    text: "Yatırımlarını profesyonelce takip et! Toplam portföy değerin, yatırdığın anapara, potansiyel kâr/zararın ve tamamlanan satışlardan elde edilen gerçekleşen kârın tek ekranda hesaplanır.",
-    textEn: "Track your investments professionally! Total portfolio value, invested capital, unrealized P&L, and realized gains from sales are calculated in real time.",
-    target: "stocks-summary",
-    mode: "stocks"
-  },
-  {
-    title: "Hisse & Fon Alış Emri Gir",
-    titleEn: "Add Buy Order (Stock/Fund)",
-    text: "Yeni bir hisse veya yatırım fonu aldığında Alış Emri Gir'e dokun. Kodunu, lot miktarını ve alış fiyatını yaz. Kademeli alışlarında ortalama maliyet sistem tarafından otomatik hesaplanır.",
-    textEn: "Click Add Buy Order when purchasing a stock or fund. Enter symbol, lot amount, and price. Average cost basis is automatically calculated.",
-    target: "stocks-buy",
-    mode: "stocks"
-  },
-  {
-    title: "Satış Emri Gir & Kâr/Zarar Hesapla",
-    titleEn: "Sell Order & Realized P&L",
-    text: "Portföyündeki bir varlığı sattığında Satış Yap butonunu kullan. Sattığın lot ve fiyatı girdiğinde, alış maliyetine göre net gerçekleşen kâr/zarar anında hesaplanır ve kaydedilir.",
-    textEn: "Use the Sell button when selling assets. When you enter lots and price, your net realized profit or loss is calculated automatically against cost basis.",
-    target: "stocks-sell",
-    mode: "stocks"
-  },
-  {
-    title: "Hisse Düzenleme & Emir Geçmişi",
-    titleEn: "Stock Editing & Order History",
-    text: "Portföy sekmesinde her hissenin güncel fiyatını tek tıkla güncelleyebilir, geçmiş alış/satış emirlerini inceleyip düzenleyebilir ve gerçekleşen kâr/zarar geçmişini filtreleyebilirsin.",
-    textEn: "Update stock prices with one click, inspect and edit order history, and filter your realized gain/loss ledger.",
-    target: "stocks-tabs",
-    mode: "stocks"
-  },
-  {
-    title: "Borsa Portföy PDF Raporu",
-    titleEn: "Portfolio PDF Report",
-    text: "Açık pozisyonlarını, ağırlıklarını, maliyetlerini ve tamamlanmış al-sat işlemlerini tarih aralıklı kapsamlı bir PDF portföy raporu olarak indirebilirsin.",
-    textEn: "Download a comprehensive portfolio PDF report containing your open positions, asset allocations, costs, and trades.",
-    target: "stocks-pdf-btn",
-    mode: "stocks"
-  },
-  {
-    title: "Detaylı Borsa Analizine Giriş",
-    titleEn: "Detailed Stocks Analysis",
-    text: "Portföyünün derinlemesine analizi için bu butona tıkla! Varlık dağılımı pasta grafiği, hisse bazlı k/z performansı ve al-sat başarı oranı (Win Rate) analizine geç.",
-    textEn: "Click to enter in-depth stock analytics! View asset allocation charts, symbol performance, and win-rate statistics.",
-    target: "stocks-analysis-btn",
-    mode: "stocks"
-  },
-  {
-    title: "Detaylı Borsa Analiz Paneli",
-    titleEn: "Stocks Analysis Dashboard",
-    text: "Burada portföyündeki varlıkların yüzdelik ağırlıklarını, en çok kazandıran/kaybettiren hisseleri, al-sat kazanma oranını ve gerçekleşen k/z zaman çizelgesini görsel grafiklerle takip edebilirsin.",
-    textEn: "Explore asset weighting percentages, top winning and losing stocks, win rates, and your realized P&L timeline.",
-    target: "stocks-analysis-view",
-    mode: "stocks-analysis"
-  },
-
-  // ── 5. ŞİRKET, PROFİL & AYARLAR ──
+  // ── 4. ŞİRKET, PROFİL & AYARLAR ──
   {
     title: "Şirketlerim",
     titleEn: "My Companies",

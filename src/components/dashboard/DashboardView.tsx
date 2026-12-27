@@ -24,8 +24,6 @@ import { PageSetupScreen } from "@/components/dashboard/PageSetupScreen";
 // Performans optimizasyonu: Ağır formları ve analiz sayfalarını sadece ihtiyaç anında (tıklandığında) yüklenecek şekilde (Lazy Load) ayırıyoruz.
 const HealthAnalysis = dynamic(() => import("@/components/dashboard/HealthAnalysis").then(m => m.HealthAnalysis), { ssr: false });
 const FinanceAnalysis = dynamic(() => import("@/components/dashboard/FinanceAnalysis").then(m => m.FinanceAnalysis), { ssr: false });
-const StocksAnalysis = dynamic(() => import("@/components/dashboard/StocksAnalysis").then(m => m.StocksAnalysis), { ssr: false });
-const StocksSection = dynamic(() => import("@/components/dashboard/StocksSection").then(m => m.StocksSection), { ssr: false });
 
 import { DashboardSheetManager } from "@/components/dashboard/DashboardSheetManager";
 
@@ -61,17 +59,11 @@ export function DashboardView() {
       case 'finance':
         document.title = isEn ? "Wallet | DailyM" : "Cüzdan | DailyM";
         break;
-      case 'stocks':
-        document.title = isEn ? "Stocks & Portfolio | DailyM" : "Borsa & Portföy | DailyM";
-        break;
       case 'health-analysis':
         document.title = isEn ? "Nutrition Analysis | DailyM" : "Sağlık Analizi | DailyM";
         break;
       case 'finance-analysis':
         document.title = isEn ? "Finance Analysis | DailyM" : "Finans Analizi | DailyM";
-        break;
-      case 'stocks-analysis':
-        document.title = isEn ? "Stocks Analysis | DailyM" : "Borsa Analizi | DailyM";
         break;
     }
   }, [mode, isEn]);
@@ -165,15 +157,6 @@ export function DashboardView() {
                 >
                   {t("dashboard.tabFinance")}
                 </button>
-                <button
-                  data-tour="nav-stocks"
-                  onClick={() => setMode('stocks')}
-                  className={`text-body font-medium transition-colors cursor-pointer ${
-                    mode === 'stocks' ? 'text-[var(--primary)] border-b-2 border-[var(--primary)] pb-1 font-bold' : 'text-[var(--on-surface-variant)] hover:text-white pb-1'
-                  }`}
-                >
-                  {t("dashboard.tabStocks")}
-                </button>
               </nav>
             </div>
 
@@ -184,7 +167,7 @@ export function DashboardView() {
                 data-tour="company"
                 onClick={() => router.push('/company')}
                 aria-label={isEn ? "My companies" : "Şirketlerim"}
-                className="min-h-11 min-w-11 rounded bg-[var(--outline)] flex items-center justify-center hover:bg-[var(--primary)] hover:text-white transition-colors"
+                className="min-h-11 min-w-11 rounded bg-[var(--outline)] flex items-center justify-center hover:bg-[var(--primary)] hover:text-black transition-colors"
               >
                 <Building2 size={16} />
               </button>
@@ -192,7 +175,7 @@ export function DashboardView() {
                 data-tour="profile"
                 onClick={() => router.push('/profile')}
                 aria-label={isEn ? "Profile and settings" : "Profil ve ayarlar"}
-                className="min-h-11 min-w-11 rounded bg-[var(--outline)] flex items-center justify-center hover:bg-[var(--primary)] hover:text-white transition-colors"
+                className="min-h-11 min-w-11 rounded bg-[var(--outline)] flex items-center justify-center hover:bg-[var(--primary)] hover:text-black transition-colors"
               >
                 <User size={16} />
               </button>
@@ -209,14 +192,14 @@ export function DashboardView() {
 
         {/* Mobile Mode Switcher (shows below header on small screens) */}
         <div className="w-full px-4 pb-4 sm:hidden flex justify-center relative z-10">
-          {mode !== 'health-analysis' && mode !== 'finance-analysis' && mode !== 'stocks-analysis' && (
-            <div className="grid grid-cols-4 gap-1 w-full bg-[rgba(255,255,255,0.03)] backdrop-blur-lg p-1 rounded-[var(--radius-btn)] border border-[rgba(255,255,255,0.05)]">
+          {mode !== 'health-analysis' && mode !== 'finance-analysis' && (
+            <div className="grid grid-cols-3 gap-1 w-full bg-[rgba(255,255,255,0.03)] backdrop-blur-lg p-1 rounded-[var(--radius-btn)] border border-[rgba(255,255,255,0.05)]">
               <button
                 data-tour="nav-overview"
                 aria-pressed={mode === 'overview'}
                 onClick={() => setMode('overview')}
                 className={`py-2 text-center rounded-full text-xs font-semibold transition-all duration-300 ${
-                  mode === 'overview' ? 'bg-[var(--primary)] text-white shadow-sm' : 'text-[var(--on-surface-variant)] hover:text-white'
+                  mode === 'overview' ? 'bg-[var(--primary)] text-black shadow-sm' : 'text-[var(--on-surface-variant)] hover:text-white'
                 }`}
               >
                 {t("dashboard.tabOverview")}
@@ -226,7 +209,7 @@ export function DashboardView() {
                 aria-pressed={mode === 'health'}
                 onClick={() => setMode('health')}
                 className={`py-2 text-center rounded-full text-xs font-semibold transition-all duration-300 ${
-                  mode === 'health' ? 'bg-[var(--primary)] text-white shadow-sm' : 'text-[var(--on-surface-variant)] hover:text-white'
+                  mode === 'health' ? 'bg-[var(--primary)] text-black shadow-sm' : 'text-[var(--on-surface-variant)] hover:text-white'
                 }`}
               >
                 {t("dashboard.tabHealth")}
@@ -236,20 +219,10 @@ export function DashboardView() {
                 aria-pressed={mode === 'finance'}
                 onClick={() => setMode('finance')}
                 className={`py-2 text-center rounded-full text-xs font-semibold transition-all duration-300 ${
-                  mode === 'finance' ? 'bg-[var(--primary)] text-white shadow-sm' : 'text-[var(--on-surface-variant)] hover:text-white'
+                  mode === 'finance' ? 'bg-[var(--primary)] text-black shadow-sm' : 'text-[var(--on-surface-variant)] hover:text-white'
                 }`}
               >
                 {t("dashboard.tabFinance")}
-              </button>
-              <button
-                data-tour="nav-stocks"
-                aria-pressed={mode === 'stocks'}
-                onClick={() => setMode('stocks')}
-                className={`py-2 text-center rounded-full text-xs font-semibold transition-all duration-300 ${
-                  mode === 'stocks' ? 'bg-[var(--primary)] text-white shadow-sm' : 'text-[var(--on-surface-variant)] hover:text-white'
-                }`}
-              >
-                {t("dashboard.tabStocks")}
               </button>
             </div>
           )}
@@ -266,11 +239,11 @@ export function DashboardView() {
               role="button"
               tabIndex={0}
               onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') router.push('/onboarding?step=health'); }}
-              className="w-full max-w-[1920px] mx-auto mb-6 sm:mb-8 p-4 sm:p-5 rounded-2xl bg-gradient-to-r from-amber-500/15 via-orange-500/10 to-amber-500/5 border border-amber-500/30 hover:border-amber-500/50 shadow-lg shadow-amber-950/20 backdrop-blur-md transition-all duration-300 cursor-pointer group flex flex-col sm:flex-row sm:items-center justify-between gap-4 animate-fade-in"
+              className="w-full max-w-[1920px] mx-auto mb-6 sm:mb-8 p-4 sm:p-5 rounded-2xl bg-amber-500/10 border border-amber-500/30 hover:border-amber-500/50 transition-colors cursor-pointer group flex flex-col sm:flex-row sm:items-center justify-between gap-4 animate-fade-in"
             >
               <div className="flex items-start sm:items-center gap-3.5 sm:gap-4">
                 <div className="w-11 h-11 rounded-xl bg-amber-500/20 border border-amber-500/30 flex items-center justify-center text-amber-400 shrink-0 group-hover:scale-105 group-hover:bg-amber-500/25 transition-all">
-                  <Flame className="w-5 h-5 animate-pulse text-amber-400" />
+                  <Flame className="w-5 h-5 text-amber-400" />
                 </div>
                 <div>
                   <div className="flex items-center gap-2 flex-wrap">
@@ -345,14 +318,6 @@ export function DashboardView() {
             )
           )}
 
-          {mode === 'stocks' && (
-            <StocksSection onShowAnalysis={() => setMode('stocks-analysis')} />
-          )}
-
-          {mode === 'stocks-analysis' && (
-            <StocksAnalysis onBack={() => setMode('stocks')} />
-          )}
-
           {mode === 'health-analysis' && (
             <HealthAnalysis onBack={() => setMode('health')} />
           )}
@@ -373,7 +338,7 @@ export function DashboardView() {
         </footer>
 
         {/* ── FAB Menu ── */}
-        {mode !== 'health-analysis' && mode !== 'finance-analysis' && mode !== 'stocks-analysis' && (
+        {mode !== 'health-analysis' && mode !== 'finance-analysis' && (
           <FABMenu mode={mode} onOpenSheet={handleOpenSheet} />
         )}
 

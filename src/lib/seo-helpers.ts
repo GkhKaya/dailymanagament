@@ -36,15 +36,15 @@ export function getFaqItems(locale: Locale): FaqItem[] {
     return [
       {
         question: "What is DailyM and how does it work?",
-        answer: "DailyM is an all-in-one personal management assistant that combines calorie & macro nutrition tracking, multi-market stock portfolio monitoring (BIST, US markets, Crypto), income-expense budgeting, and AI voice assistance."
+        answer: "DailyM is a personal tracker that puts calories and macros, income and expenses, sleep, habits and prayer times in one app, with voice logging for meals and spending."
       },
       {
         question: "How do I log meals and expenses with the AI Voice Assistant?",
         answer: "Simply tap the microphone floating button and speak naturally: e.g., 'I ate 200g grilled chicken and 1 cup of rice' or 'Spent $45 on groceries'. DailyM generates an interactive preview with exact portions and nutritional macros for one-click confirmation."
       },
       {
-        question: "Does DailyM support multi-market stock portfolios?",
-        answer: "Yes, you can track Borsa Istanbul (BIST), US stocks (NASDAQ, NYSE), funds, and Cryptocurrencies with weighted average cost, profit/loss calculations, and real-time live quotes."
+        question: "Can I start a new year with a clean slate?",
+        answer: "Yes. Open a new page for your wallet and health: past records move to an archive you can open any time, and you choose which balances, subscriptions and goals carry over."
       },
       {
         question: "Can I install DailyM on my iPhone or Android device?",
@@ -52,7 +52,7 @@ export function getFaqItems(locale: Locale): FaqItem[] {
       },
       {
         question: "Is DailyM free to use?",
-        answer: "Yes, DailyM offers free access to core calorie tracking, portfolio management, expense logging, and AI assistant capabilities."
+        answer: "Yes. Calorie tracking, the budget, habits and voice logging are free to use."
       }
     ];
   }
@@ -60,15 +60,15 @@ export function getFaqItems(locale: Locale): FaqItem[] {
   return [
     {
       question: "DailyM nedir ve ne işe yarar?",
-      answer: "DailyM; günlük kalori ve makro besin takibi, BIST ve küresel borsa portföy yönetimi, gelir-gider bütçe kontrolü ve yapay zeka sesli asistan özelliklerini tek bir modern platformda birleştiren kişisel yönetim asistanıdır."
+      answer: "DailyM; kalori ve makro takibini, gelir-gideri, uykuyu, alışkanlıkları ve namaz vakitlerini tek uygulamada toplayan kişisel takip uygulamasıdır. Yemek ve harcamaları sesle de kaydedebilirsin."
     },
     {
       question: "Sesli asistan ile besin ve harcama nasıl kaydedilir?",
       answer: "Mikrofon butonuna tıklayarak 'Öğle yemeğinde 200 gram tavuk göğsü ve 1 kase pirinç pilavı yedim' veya 'Markete 350 TL harcadım' demeniz yeterlidir. DailyM anında porsiyon ve makroları hesaplayarak onayınıza sunar."
     },
     {
-      question: "DailyM'de borsa ve kripto takibi nasıl yapılır?",
-      answer: "Borsa İstanbul (BIST), ABD hisse senetleri (NASDAQ, NYSE) ve Kripto paralarınızı DailyM Borsa sekmesine ekleyebilir; ağırlıklı ortalama maliyet, gerçekleşen kâr/zarar ve anlık piyasa fiyatlarını tek ekrandan izleyebilirsiniz."
+      question: "Yeni yıla temiz bir sayfayla başlayabilir miyim?",
+      answer: "Evet. Cüzdan ve sağlık için yeni sayfa açtığında eski kayıtlar istediğin zaman açabileceğin bir arşive geçer; hangi bakiye, abonelik ve hedeflerin devam edeceğini sen seçersin."
     },
     {
       question: "DailyM telefona mobil uygulama olarak nasıl yüklenir?",
@@ -76,7 +76,7 @@ export function getFaqItems(locale: Locale): FaqItem[] {
     },
     {
       question: "DailyM kullanımı ücretsiz midir?",
-      answer: "Evet, DailyM'in kalori takibi, bütçe yönetimi, borsa portföy takibi ve yapay zeka asistanı özellikleri ücretsiz olarak kullanılabilir."
+      answer: "Evet. Kalori takibi, bütçe, alışkanlıklar ve sesli kayıt ücretsizdir."
     }
   ];
 }
@@ -93,8 +93,8 @@ export function getWebsiteAndSoftwareJsonLd(locale: Locale) {
     url: baseUrl,
     inLanguage: ["tr-TR", "en-US"],
     description: locale === 'en'
-      ? "Smart Personal Management, Calorie, Finance & Stock Portfolio Assistant"
-      : "Akıllı Kişisel Yönetim, Kalori, Finans ve Borsa Portföy Asistanı",
+      ? "Calorie, budget and daily routine tracker"
+      : "Kalori, bütçe ve günlük düzen takibi",
     potentialAction: {
       "@type": "RegisterAction",
       target: `${baseUrl}/register`,
@@ -111,25 +111,18 @@ export function getWebsiteAndSoftwareJsonLd(locale: Locale) {
     url: baseUrl,
     image: `${baseUrl}/assets/logo.png`,
     description: locale === 'en'
-      ? "Unified personal management app for calorie tracking, multi-market stock portfolios, expense budgeting, and AI voice logging."
-      : "Günlük kalori ve beslenme takibi, BIST ve küresel borsa portföyü, gelir-gider bütçesi ve yapay zeka sesli asistanını bir araya getiren kişisel yönetim uygulaması.",
+      ? "Personal tracker for calorie tracking, income and expenses, sleep, habits and prayer times, with voice logging."
+      : "Kalori takibi, gelir-gider, uyku, alışkanlıklar ve namaz vakitlerini sesli kayıtla birlikte sunan kişisel takip uygulaması.",
     offers: {
       "@type": "Offer",
       price: "0",
       priceCurrency: "USD",
       availability: "https://schema.org/InStock"
     },
-    aggregateRating: {
-      "@type": "AggregateRating",
-      ratingValue: "4.9",
-      ratingCount: "210",
-      bestRating: "5",
-      worstRating: "1"
-    },
     featureList: [
       "AI Voice Logging for Meals & Expenses",
-      "Multi-market Portfolio Tracker (BIST, US, Crypto)",
-      "Smart Calorie, Macro & Nutrient Tracking",
+      "Yearly Pages with Archive for Wallet and Health",
+      "Calorie, Macro & Nutrient Tracking",
       "Income, Expense & Subscription Manager",
       "PWA Offline & Mobile Home Screen Installation"
     ]

@@ -2,7 +2,7 @@ import { Metadata } from 'next';
 import { redirect } from 'next/navigation';
 
 export const metadata: Metadata = {
-  title: "Profil ve Ayarlar | DailyM",
+  title: "Profil ve Ayarlar",
   robots: {
     index: false,
     follow: false,
