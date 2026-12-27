@@ -1,12 +1,12 @@
 "use client";
 
 import React, { useState } from "react";
-import { ArrowRight, BookOpen, Check, CreditCard, Plus, Wallet, X } from "lucide-react";
+import { ArrowRight, BookOpen, Check, CreditCard, Plus, Trash2, Wallet, X } from "lucide-react";
 import toast from "react-hot-toast";
 import { AddAccountForm } from "@/components/forms/AddAccountForm";
 import { ManageSubscriptionsForm } from "@/components/forms/ManageSubscriptionsForm";
 import { ManageDebtsForm } from "@/components/forms/ManageDebtsForm";
-import { updateAccountAction } from "@/actions/finance";
+import { deleteAccountAction, updateAccountAction } from "@/actions/finance";
 import { completePageSetupAction } from "@/actions/finance-periods";
 import { accountTypeLabel } from "@/lib/account-labels";
 import { getCurrencySymbol } from "@/lib/i18n";
@@ -32,14 +32,31 @@ export function PageSetupScreen({ data, isEn, onRefresh }: { data: FinanceDataDT
   const currency = getCurrencySymbol(isEn ? "en" : "tr", isEn);
   const pageName = data.currentPeriodName || (isEn ? "New page" : "Yeni sayfa");
 
+  const [confirmRemove, setConfirmRemove] = useState<string | null>(null);
+
   const textFor = (acc: Account) => values[acc.id] ?? String(valueOf(acc) || "");
+  const limitOf = (acc: Account) => acc.credit_card_details?.total_limit ?? 0;
+  const limitText = (acc: Account) => values[`${acc.id}:limit`] ?? String(limitOf(acc) || "");
+  const limitFor = (acc: Account) => parseAmount(limitText(acc) || "0");
+
+  const removeAccount = async (acc: Account) => {
+    if (confirmRemove !== acc.id) { setConfirmRemove(acc.id); return; }
+    setSaving(true);
+    const res = await deleteAccountAction(acc.id);
+    setSaving(false);
+    setConfirmRemove(null);
+    if (!res.success) { toast.error(res.error || (isEn ? "Could not remove." : "Kaldırılamadı.")); return; }
+    toast.success(isEn ? `${acc.name} removed.` : `${acc.name} kaldırıldı.`);
+    onRefresh();
+  };
 
   const saveBalances = async () => {
     const changed = data.accounts.filter((acc) => {
       const v = parseAmount(textFor(acc) || "0");
-      return v !== null && v !== valueOf(acc);
+      const limitChanged = acc.type === "credit_card" && limitFor(acc) !== limitOf(acc);
+      return v !== null && (v !== valueOf(acc) || limitChanged);
     });
-    if (data.accounts.some((acc) => parseAmount(textFor(acc) || "0") === null)) {
+    if (data.accounts.some((acc) => parseAmount(textFor(acc) || "0") === null || (acc.type === "credit_card" && limitFor(acc) === null))) {
       toast.error(isEn ? "Check the amounts." : "Tutarları kontrol et.");
       return false;
     }
@@ -49,7 +66,7 @@ export function PageSetupScreen({ data, isEn, onRefresh }: { data: FinanceDataDT
       const res = await updateAccountAction(acc.id, {
         name: acc.name,
         balance: card ? -v : v,
-        credit_card_details: card ? { ...card, current_debt: v } : undefined,
+        credit_card_details: card ? { ...card, current_debt: v, total_limit: limitFor(acc) ?? card.total_limit } : undefined,
       });
       if (!res.success) {
         toast.error(`${acc.name}: ${res.error}`);
@@ -108,29 +125,51 @@ export function PageSetupScreen({ data, isEn, onRefresh }: { data: FinanceDataDT
               <div className="bg-white/5 p-4 rounded-3xl border border-white/10 flex flex-col gap-3">
                 {data.accounts.map((acc) => {
                   const card = acc.type === "credit_card";
-                  return (
-                    <label key={acc.id} className="flex items-center gap-3 p-3 bg-white/[0.03] rounded-2xl border border-white/5">
-                      <span className="w-9 h-9 shrink-0 rounded-xl bg-[var(--primary)]/10 text-[var(--primary)] flex items-center justify-center">
-                        {card ? <CreditCard size={17} /> : <Wallet size={17} />}
-                      </span>
-                      <span className="flex-1 min-w-0">
-                        <span className="block text-sm font-bold text-white truncate">{acc.name}</span>
-                        <span className="block text-[11px] text-[var(--on-surface-variant)]">
-                          {accountTypeLabel(acc.type, isEn)} · {card ? (isEn ? "current debt" : "güncel borç") : (isEn ? "balance" : "bakiye")}
-                        </span>
-                      </span>
-                      <span className="flex items-center gap-1 w-32 shrink-0 rounded-xl bg-black/30 border border-white/10 px-3 focus-within:border-[var(--primary)]">
+                  const confirming = confirmRemove === acc.id;
+                  const amountField = (key: string, label: string, text: string, onText: (t: string) => void) => (
+                    <label className="flex flex-col gap-1 min-w-0 flex-1">
+                      <span className="text-[11px] text-[var(--on-surface-variant)]">{label}</span>
+                      <span className="flex items-center gap-1 rounded-xl bg-black/30 border border-white/10 px-3 focus-within:border-[var(--primary)] focus-within:ring-1 focus-within:ring-[var(--primary)]">
                         <span className="text-sm text-[var(--on-surface-variant)]">{currency}</span>
                         <input
+                          key={key}
                           inputMode="decimal"
-                          aria-label={isEn ? `${acc.name} amount` : `${acc.name} tutarı`}
+                          aria-label={`${acc.name} ${label}`}
                           placeholder="0"
-                          value={textFor(acc)}
-                          onChange={(e) => setValues({ ...values, [acc.id]: e.target.value })}
-                          className="w-full min-h-11 bg-transparent text-right text-sm font-bold text-white outline-none"
+                          value={text}
+                          onChange={(e) => onText(e.target.value)}
+                          className="no-focus-ring w-full min-h-11 bg-transparent text-right text-sm font-bold text-white outline-none"
                         />
                       </span>
                     </label>
+                  );
+                  return (
+                    <div key={acc.id} className="flex flex-col gap-3 p-3 bg-white/[0.03] rounded-2xl border border-white/5">
+                      <div className="flex items-center gap-3">
+                        <span className="w-9 h-9 shrink-0 rounded-xl bg-[var(--primary)]/10 text-[var(--primary)] flex items-center justify-center">
+                          {card ? <CreditCard size={17} /> : <Wallet size={17} />}
+                        </span>
+                        <span className="flex-1 min-w-0">
+                          <span className="block text-sm font-bold text-white truncate">{acc.name}</span>
+                          <span className="block text-[11px] text-[var(--on-surface-variant)]">{accountTypeLabel(acc.type, isEn)}</span>
+                        </span>
+                        <button
+                          type="button"
+                          disabled={saving}
+                          onClick={() => removeAccount(acc)}
+                          onBlur={() => confirming && setConfirmRemove(null)}
+                          aria-label={isEn ? `Remove ${acc.name}` : `${acc.name} hesabını kaldır`}
+                          className={`min-h-11 shrink-0 flex items-center gap-1.5 rounded-xl px-3 text-xs font-semibold cursor-pointer disabled:opacity-50 ${confirming ? "bg-red-500 text-white" : "text-[var(--on-surface-variant)] hover:bg-white/5 hover:text-red-300"}`}
+                        >
+                          <Trash2 size={15} />
+                          {confirming ? (isEn ? "Tap to remove" : "Emin misin? Kaldır") : (isEn ? "Remove" : "Kaldır")}
+                        </button>
+                      </div>
+                      <div className="flex gap-2">
+                        {amountField(`${acc.id}-v`, card ? (isEn ? "Current debt" : "Güncel borç") : (isEn ? "Balance" : "Bakiye"), textFor(acc), (t) => setValues({ ...values, [acc.id]: t }))}
+                        {card && amountField(`${acc.id}-l`, isEn ? "Limit" : "Kart limiti", limitText(acc), (t) => setValues({ ...values, [`${acc.id}:limit`]: t }))}
+                      </div>
+                    </div>
                   );
                 })}
               </div>

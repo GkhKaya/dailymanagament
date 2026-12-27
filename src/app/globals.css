@@ -109,6 +109,11 @@ input[type="date"] {
   outline-offset: 3px;
 }
 
+/* An input whose rounded wrapper draws the focus ring itself (focus-within), so no square outline. */
+.no-focus-ring:focus-visible {
+  outline: none !important;
+}
+
 .skip-link {
   position: fixed;
   top: 8px;
