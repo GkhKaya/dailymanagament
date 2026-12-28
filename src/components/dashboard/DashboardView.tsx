@@ -14,6 +14,7 @@ import { FinanceSection } from "@/components/dashboard/FinanceSection";
 import { DailyHabitsTracker } from "@/components/dashboard/DailyHabitsTracker";
 import { MoodJournalCard } from "@/components/dashboard/MoodJournalCard";
 import { WeeklySummaryCard } from "@/components/dashboard/WeeklySummaryCard";
+import { PomodoroCard } from "@/components/dashboard/PomodoroCard";
 import { FABMenu } from "@/components/dashboard/FABMenu";
 import { LoadingSpinner } from "@/components/ui/LoadingSpinner";
 import { VoiceAssistantFAB } from '@/components/assistant/VoiceAssistantFAB';
@@ -283,6 +284,7 @@ export function DashboardView() {
                   <div className="flex flex-col gap-4">
                     <WeeklySummaryCard isEn={isEn} />
                     <DailyHabitsTracker currentDate={currentDate} isEn={isEn} />
+                    <PomodoroCard isEn={isEn} />
                     <MoodJournalCard currentDate={currentDate} isEn={isEn} />
                   </div>
                 </div>

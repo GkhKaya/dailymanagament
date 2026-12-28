@@ -1,5 +1,5 @@
 import { connectDB } from '@/lib/db';
-import { sendDuePrayerNotifications, sendWeeklySummaries } from '@/lib/push';
+import { sendDuePomodoroAlarms, sendDuePrayerNotifications, sendWeeklySummaries } from '@/lib/push';
 import { PrayerLocation } from '@/models/PrayerLocation';
 import { syncPrayerMonthForUser } from '@/lib/prayer-sync';
 export const runtime = 'nodejs';
@@ -24,5 +24,6 @@ export async function GET(request: Request) {
   }
   const sent = await sendDuePrayerNotifications(now).catch((error) => { console.error('Prayer notifications failed', error); return 0; });
   const weekly = await sendWeeklySummaries(now).catch((error) => { console.error('Weekly summaries failed', error); return 0; });
-  return Response.json({ success: true, synced, sent, weekly });
+  const pomodoro = await sendDuePomodoroAlarms(now).catch((error) => { console.error('Pomodoro alarms failed', error); return 0; });
+  return Response.json({ success: true, synced, sent, weekly, pomodoro });
 }

@@ -28,6 +28,7 @@ import { FinanceDataDTO } from '@/models/DashboardTypes';
 import toast from 'react-hot-toast';
 import { HealthImportCard } from '@/components/profile/HealthImportCard';
 import { AllPagesCard } from '@/components/profile/AllPagesCard';
+import { PomodoroSettingsCard } from '@/components/profile/PomodoroSettingsCard';
 import { PrayerView } from '@/components/profile/PrayerView';
 import { useTranslation } from '@/hooks/useTranslation';
 import { isPwaStandalone, getDeviceInfo } from '@/lib/pwa-helpers';
@@ -402,6 +403,9 @@ export function ProfileView({ initialUser, financeData }: { initialUser: { name:
 
             {/* Apple Health / Health Connect import */}
             <HealthImportCard isEn={isEn} />
+
+            {/* Pomodoro card on/off */}
+            <PomodoroSettingsCard isEn={isEn} />
 
             {/* Fiziksel Veriler Card */}
             <div className="bg-[var(--surface-container-low)] border border-[var(--outline)] rounded-xl p-6 shadow-xl">

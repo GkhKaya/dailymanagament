@@ -64,3 +64,33 @@ export async function sendWeeklySummaries(now = new Date()) {
   }
   return sent;
 }
+
+/** "Pomo bitti" / "Mola bitti" pushes for timers that ended while the app was in the background. */
+export async function sendDuePomodoroAlarms(now = new Date()) {
+  const publicKey = process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY; const privateKey = process.env.VAPID_PRIVATE_KEY; const subject = process.env.VAPID_SUBJECT;
+  if (!publicKey || !privateKey || !subject) return 0;
+  const { PomodoroSettingsModel } = await import('@/models/Pomodoro');
+  const due = await PomodoroSettingsModel.find({ alarm_at: { $ne: null, $lte: now } }, { user_id: 1 }).limit(500).lean<{ _id: unknown; user_id: string }[]>();
+  if (due.length === 0) return 0;
+  const webpush = await import('web-push');
+  webpush.setVapidDetails(subject, publicKey, privateKey);
+  let sent = 0;
+  for (const row of due) {
+    // Claim first so overlapping cron runs send it once.
+    const claimed = await PomodoroSettingsModel.findOneAndUpdate({ _id: row._id, alarm_at: { $ne: null, $lte: now } }, { $set: { alarm_at: null } }, { new: false }).lean<{ alarm_at?: Date | null; alarm_phase?: string | null }>();
+    if (!claimed?.alarm_at) continue;
+    const isWork = claimed.alarm_phase === 'work';
+    const payload = JSON.stringify({
+      title: isWork ? 'Pomo bitti 🍅' : 'Mola bitti',
+      body: isWork ? 'Bir pomo tamamlandı. Mola zamanı.' : 'Odaklanmaya dönme zamanı.',
+      url: '/dashboard#overview',
+      tag: 'pomodoro',
+    });
+    const subscriptions = await PushSubscription.find({ user_id: row.user_id, active: true });
+    for (const subscription of subscriptions) {
+      try { await webpush.sendNotification({ endpoint: subscription.endpoint, keys: subscription.keys }, payload); sent++; }
+      catch (error: unknown) { const details = error as { statusCode?: number; message?: string }; if ([404, 410].includes(details.statusCode || 0)) await PushSubscription.updateOne({ _id: subscription._id }, { $set: { active: false, last_error: 'expired' } }); else await PushSubscription.updateOne({ _id: subscription._id }, { $set: { last_error: String(details.message || error) } }); }
+    }
+  }
+  return sent;
+}
