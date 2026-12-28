@@ -22,11 +22,12 @@ export interface IFoodCache extends Document {
   };
   portions?: IFoodPortion[];  // Ev tipi porsiyon alternatifleri (FatSecret tarzı bardak, kaşık vb.)
   brand_name?: string;        // Markalı ürünler için
-  source: 'gemini' | 'manual' | 'seed' | 'openfoodfacts' | 'turkomp' | 'restaurant'; // Verinin kaynağı
+  source: 'gemini' | 'manual' | 'seed' | 'openfoodfacts' | 'turkomp' | 'restaurant' | 'usda'; // Verinin kaynağı
   ai_provider?: 'gemini' | 'openrouter';
   nutrition_basis?: 'per_gram' | 'per_unit';
   generated_at?: Date;
   search_tags?: string[];     // Ek arama etiketleri
+  external_id?: string;       // Kaynağındaki kimlik, örn. "usda:171688" (tekrar içe aktarımda aynı kayıt güncellenir)
   created_at: Date;
   updated_at: Date;
 }
@@ -52,11 +53,12 @@ const FoodCacheSchema: Schema = new Schema({
   },
   portions: [FoodPortionSchema],
   brand_name: { type: String, default: null },
-  source: { type: String, enum: ['gemini', 'manual', 'seed', 'openfoodfacts', 'turkomp', 'restaurant'], default: 'manual' },
+  source: { type: String, enum: ['gemini', 'manual', 'seed', 'openfoodfacts', 'turkomp', 'restaurant', 'usda'], default: 'manual' },
   ai_provider: { type: String, enum: ['gemini', 'openrouter'], default: null },
   nutrition_basis: { type: String, enum: ['per_gram', 'per_unit'], default: null },
   generated_at: { type: Date, default: null },
-  search_tags: [{ type: String }]
+  search_tags: [{ type: String }],
+  external_id: { type: String, default: undefined }
 }, {
   timestamps: { createdAt: 'created_at', updatedAt: 'updated_at' }
 });
@@ -66,6 +68,7 @@ FoodCacheSchema.index({ food_name: 'text', food_name_en: 'text', search_tags: 't
 // Index on food_name + brand_name + user_id
 FoodCacheSchema.index({ food_name: 1, brand_name: 1, user_id: 1 });
 FoodCacheSchema.index({ user_id: 1 });
+FoodCacheSchema.index({ external_id: 1 }, { sparse: true });
 
 export const FoodCache = mongoose.models.FoodCache || mongoose.model<IFoodCache>('FoodCache', FoodCacheSchema);
 

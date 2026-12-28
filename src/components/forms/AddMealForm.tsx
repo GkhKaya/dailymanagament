@@ -25,6 +25,7 @@ type MealType = 'breakfast' | 'lunch' | 'dinner' | 'snack';
 type SearchStep = 'idle' | 'searching' | 'results' | 'gemini_form' | 'gemini_loading' | 'gemini_result' | 'manual_form' | 'manual_loading' | 'prompt_form' | 'prompt_loading' | 'prompt_result';
 
 import { getSmartPortionOptions, type FoodPortionOption } from '@/lib/food-portions';
+import { getPortionChoices } from '@/lib/food-portion-data';
 
 interface DBFoodResult {
   id: string;
@@ -69,11 +70,18 @@ function getPortionOptions(food: SelectedFood): FoodPortionOption[] {
     return options;
   }
 
-  return getSmartPortionOptions({
+  // FatSecret style: the food's own measured portions when it has them, otherwise the usual ones for its kind.
+  return getPortionChoices(food.portions, getSmartPortionOptions({
     name: food.name,
     unit_type: food.unit_type,
     portions: food.portions
-  });
+  }));
+}
+
+/** The choice where the amount typed is in grams (or the food's own unit), for foods picked with a gram amount. */
+function gramsChoiceIndex(food: SelectedFood): number {
+  if (food.unit_type !== 'gram') return 0;
+  return Math.max(0, getPortionOptions(food).findIndex(o => o.isRawGram));
 }
 
 interface SessionAddedMeal {
@@ -95,6 +103,13 @@ const MEAL_OPTIONS: { id: MealType; label: string; labelEn: string; icon: React.
   { id: 'dinner', label: 'Akşam', labelEn: 'Dinner', icon: Moon },
   { id: 'snack', label: 'Ara Öğün', labelEn: 'Snack', icon: Apple }
 ];
+
+/** The name a portion choice is shown with; the grams choice is translated. */
+function portionLabel(opt: FoodPortionOption | undefined, isEn: boolean): string {
+  if (!opt) return '';
+  if (opt.isRawGram && opt.name === 'Gram') return isEn ? 'Grams' : 'Gram';
+  return opt.name;
+}
 
 function getPortionIcon(name: string, isRaw?: boolean) {
   if (name.includes('Bardak')) return <GlassWater size={15} className="text-blue-400 shrink-0" />;
@@ -235,7 +250,7 @@ export function AddMealForm({ onClose, onSuccess, currentDate, onOpenAIPhoto }: 
     if (selectedFood.unit_type === 'gram') {
       if (opt && !opt.isRawGram) {
         effectiveMultiplier = qty * opt.gram_weight;
-        desc = qty === 1 ? opt.name : `${qty} x ${opt.name} (${Math.round(effectiveMultiplier)}g)`;
+        desc = qty === 1 ? `${opt.name} (${Math.round(effectiveMultiplier)}g)` : `${qty} x ${opt.name} (${Math.round(effectiveMultiplier)}g)`;
       } else {
         effectiveMultiplier = qty;
         desc = `${qty} gram`;
@@ -327,12 +342,14 @@ export function AddMealForm({ onClose, onSuccess, currentDate, onOpenAIPhoto }: 
 
     const qty = Number(food.quantity) > 0 ? Number(food.quantity) : (detectedUnit === 'gram' ? 100 : 1);
 
-    setSelectedFood({
+    const recentSel: SelectedFood = {
       id: food.food_cache_id || food.fatsecret_food_id || food.id || null,
       name: food.food_name,
       unit_type: detectedUnit,
       per_unit: perUnit
-    });
+    };
+    setSelectedFood(recentSel);
+    setSelectedPortionIdx(gramsChoiceIndex(recentSel));
     setFoodName(food.food_name);
     setFoodCacheId(food.food_cache_id || food.fatsecret_food_id || food.id || null);
     setUnitType(detectedUnit);
@@ -355,12 +372,14 @@ export function AddMealForm({ onClose, onSuccess, currentDate, onOpenAIPhoto }: 
       if (!res.ok) throw new Error(data.error || 'AI besin araması başarısız oldu.');
 
       setGeminiResult(data);
-      setSelectedFood({
+      const aiSel: SelectedFood = {
         id: null,
         name: data.food_name,
         unit_type: data.unit_type,
         per_unit: data.per_unit
-      });
+      };
+      setSelectedFood(aiSel);
+      setSelectedPortionIdx(gramsChoiceIndex(aiSel));
       setFoodName(data.food_name);
       setFoodCacheId(null);
       setCalories(data.calculated.calories.toString());
@@ -465,12 +484,14 @@ export function AddMealForm({ onClose, onSuccess, currentDate, onOpenAIPhoto }: 
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || 'Manuel ekleme hatası');
 
-      setSelectedFood({
+      const manualSel: SelectedFood = {
         id: data.food.id,
         name: data.food.food_name,
         unit_type: data.food.unit_type,
         per_unit: data.food.per_unit
-      });
+      };
+      setSelectedFood(manualSel);
+      setSelectedPortionIdx(gramsChoiceIndex(manualSel));
       setFoodName(data.food.food_name);
       setFoodCacheId(data.food.id);
       
@@ -1236,7 +1257,7 @@ export function AddMealForm({ onClose, onSuccess, currentDate, onOpenAIPhoto }: 
                         {getPortionIcon(availablePortions[selectedPortionIdx]?.name || '', availablePortions[selectedPortionIdx]?.isRawGram)}
                       </div>
                       <span className="text-[14px] font-bold text-white truncate">
-                        {availablePortions[selectedPortionIdx]?.name || (isEn ? 'Select Portion' : 'Ölçü Seçin')}
+                        {portionLabel(availablePortions[selectedPortionIdx], isEn) || (isEn ? 'Select Portion' : 'Ölçü Seçin')}
                       </span>
                     </div>
                     <ChevronDown
@@ -1262,11 +1283,7 @@ export function AddMealForm({ onClose, onSuccess, currentDate, onOpenAIPhoto }: 
                             onClick={() => {
                               setSelectedPortionIdx(i);
                               setIsPortionMenuOpen(false);
-                              if (opt.isRawGram) {
-                                setAmount(opt.gram_weight === 100 ? '100' : '1');
-                              } else {
-                                setAmount('1');
-                              }
+                              setAmount(opt.isRawGram ? '100' : '1');
                             }}
                             className={`w-full px-3 py-2.5 rounded-xl text-left flex items-center justify-between gap-2 transition-all cursor-pointer ${
                               isSelected
@@ -1276,14 +1293,13 @@ export function AddMealForm({ onClose, onSuccess, currentDate, onOpenAIPhoto }: 
                           >
                             <div className="flex items-center gap-2.5 min-w-0">
                               {getPortionIcon(opt.name, opt.isRawGram)}
-                              <span className="text-[13px] truncate">{opt.name}</span>
+                              <span className="text-[13px] truncate">{portionLabel(opt, isEn)}</span>
                             </div>
                             <div className="flex items-center gap-2 shrink-0">
-                              {!opt.isRawGram && (
-                                <span className={`text-[11px] px-2 py-0.5 rounded-md font-semibold ${
-                                  isSelected ? 'bg-[var(--primary)]/20 text-[var(--primary)]' : 'bg-white/5 text-white/70'
-                                }`}>
-                                  {opt.gram_weight}g
+                              {!opt.isRawGram && selectedFood && (
+                                <span className={`text-[11px] tabular-nums ${isSelected ? 'text-[var(--primary)]' : 'text-white/55'}`}>
+                                  {selectedFood.unit_type === 'gram' ? `${opt.gram_weight} g · ` : ''}
+                                  {Math.round(selectedFood.per_unit.calories * opt.gram_weight)} kcal
                                 </span>
                               )}
                               {isSelected && <Check size={14} className="text-[var(--primary)]" />}
@@ -1323,6 +1339,27 @@ export function AddMealForm({ onClose, onSuccess, currentDate, onOpenAIPhoto }: 
                     <span className="absolute right-3.5 top-1/2 -translate-y-1/2 text-[12px] font-bold text-[var(--on-surface-variant)] pointer-events-none uppercase">
                       {availablePortions[selectedPortionIdx]?.isRawGram ? 'g' : (isEn ? 'pcs' : 'adet')}
                     </span>
+                  </div>
+                  {/* Quick amounts, like FatSecret: halves and doubles of a portion, round weights for grams */}
+                  <div className="flex gap-1.5">
+                    {(availablePortions[selectedPortionIdx]?.isRawGram ? ['50', '100', '150', '200'] : ['0.5', '1', '1.5', '2']).map(v => {
+                      const active = parseFloat(amount) === parseFloat(v);
+                      return (
+                        <button
+                          key={v}
+                          type="button"
+                          onClick={() => setAmount(v)}
+                          aria-pressed={active}
+                          className={`flex-1 min-h-[36px] rounded-lg text-[13px] font-semibold tabular-nums border transition-colors cursor-pointer ${
+                            active
+                              ? 'bg-[var(--primary)] text-black border-[var(--primary)]'
+                              : 'bg-white/[0.03] text-white/80 border-white/10 hover:bg-white/[0.07]'
+                          }`}
+                        >
+                          {v === '0.5' ? '½' : v === '1.5' ? '1½' : v}
+                        </button>
+                      );
+                    })}
                   </div>
                 </div>
               </div>
