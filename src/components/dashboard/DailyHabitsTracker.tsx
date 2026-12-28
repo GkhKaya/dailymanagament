@@ -138,10 +138,13 @@ export function DailyHabitsTracker({ currentDate, isEn = false }: DailyHabitsTra
       return;
     }
 
+    const before = habits;
     setHabits(prev => prev.filter(h => h.id !== id));
     try {
-      await deleteDailyHabitAction(id);
+      const res = await deleteDailyHabitAction(id);
+      if (!res.success) throw new Error(res.error);
     } catch {
+      setHabits(before);
       toast.error(isEn ? "Could not delete routine." : "Rutin silinemedi.");
     }
   };
@@ -324,10 +327,11 @@ export function DailyHabitsTracker({ currentDate, isEn = false }: DailyHabitsTra
                 <button
                   type="button"
                   onClick={(e) => handleDelete(habit.id, e)}
-                  className="p-1 rounded text-white/20 hover:text-rose-400 hover:bg-rose-500/10 transition-colors opacity-0 group-hover/item:opacity-100 shrink-0 ml-1.5 cursor-pointer"
+                  className="-my-1.5 -mr-1.5 p-2 rounded-lg text-white/35 hover:text-rose-400 hover:bg-rose-500/10 transition-colors [@media(hover:hover)]:opacity-0 [@media(hover:hover)]:group-hover/item:opacity-100 focus-visible:opacity-100 shrink-0 ml-1 cursor-pointer"
                   title={isEn ? "Delete" : "Sil"}
+                  aria-label={isEn ? `Delete ${habit.title}` : `${habit.title} rutinini sil`}
                 >
-                  <Trash2 size={12} />
+                  <Trash2 size={14} />
                 </button>
               </div>
             );
