@@ -44,8 +44,8 @@ export async function paylasimTur(simdi = new Date()) {
           { returnDocument: 'after' },
         );
         if (!is) break;
-        // ilk denemede kendi kapağımızı ver; başarısız olursa kapaksız (video karesi) dene
-        const kapakUrl = is.ig.kapak_anahtar && is.ig.deneme === 0 ? `${SITE}/api/paylasim/kapak/${is.ig.kapak_anahtar}` : undefined;
+        // ilk iki denemede kendi kapağımızı ver; son denemede kapaksız (video karesi) dene
+        const kapakUrl = is.ig.kapak_anahtar && is.ig.deneme < EN_FAZLA_DENEME - 1 ? `${SITE}/api/paylasim/kapak/${is.ig.kapak_anahtar}` : undefined;
         try {
           const { mediaId, permalink } = await igPaylas(is, ayar, await dosyaOku(is.ig.video_id), kapakUrl);
           await isler.updateOne({ _id: is._id }, { $set: { 'ig.durum': 'tamam', 'ig.media_id': mediaId, 'ig.permalink': permalink, 'ig.guncelleme': new Date() }, $unset: { 'ig.hata': '' } });
@@ -53,7 +53,7 @@ export async function paylasimTur(simdi = new Date()) {
           const deneme = is.ig.deneme + 1;
           await isler.updateOne(
             { _id: is._id },
-            { $set: { 'ig.durum': deneme >= EN_FAZLA_DENEME ? 'hata' : 'bekliyor', 'ig.deneme': deneme, 'ig.hata': String(e instanceof Error ? e.message : e).slice(0, 1500), 'ig.guncelleme': new Date() } },
+            { $set: { 'ig.durum': deneme >= EN_FAZLA_DENEME ? 'hata' : 'bekliyor', 'ig.deneme': deneme, 'ig.hata': String(e instanceof Error ? e.message : e).slice(0, 1500), 'ig.guncelleme': new Date() }, $push: { 'ig.gecmis': { zaman: new Date(), kapakli: Boolean(kapakUrl), hata: String(e instanceof Error ? e.message : e).slice(0, 1500) } } } as never,
           );
           console.error('Instagram paylaşımı başarısız', is.ad, e);
         }
