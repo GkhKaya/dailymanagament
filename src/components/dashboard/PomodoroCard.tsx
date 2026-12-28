@@ -1,9 +1,9 @@
 'use client';
 
 import React, { useEffect, useRef, useState } from 'react';
-import { Timer, Play, Pause, SkipForward, RotateCcw, Flame, Bell, Settings2, Minus, Plus, Maximize2 } from 'lucide-react';
+import { Timer, Play, Pause, SkipForward, RotateCcw, Flame, Bell, Settings2, Minus, Plus, Maximize2, X } from 'lucide-react';
 import toast from 'react-hot-toast';
-import { BottomSheet } from '@/components/ui/BottomSheet';
+import { createPortal } from 'react-dom';
 import { usePomodoro, pomodoroControls, onPomodoroFinish, onPomodoroRecorded } from '@/hooks/usePomodoro';
 import { getPomodoroOverviewAction, savePomodoroSettingsAction, type PomodoroOverview } from '@/actions/pomodoro';
 import { formatClock, remainingMs, type PomodoroPhase, type PomodoroSettings } from '@/lib/pomodoro';
@@ -122,21 +122,43 @@ function WeekBars({ week, goal, isEn }: { week: { date: string; count: number }[
   );
 }
 
-function PomodoroSheet({ isOpen, onClose, isEn, overview, onSettingsSaved }: {
+function FocusView({ isOpen, onClose, isEn, overview, onSettingsSaved }: {
   isOpen: boolean; onClose: () => void; isEn: boolean; overview: PomodoroOverview | null; onSettingsSaved: (s: PomodoroSettings) => void;
 }) {
   const { timer, settings, label, now } = usePomodoro();
   const [showSettings, setShowSettings] = useState(false);
   const [justEnabled, setJustEnabled] = useState(false);
   const saveTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
-  // The sheet only renders in the browser, so reading the permission here is safe.
-  const canNotify = justEnabled || typeof Notification === 'undefined' || Notification.permission === 'granted';
+  const closeRef = useRef<HTMLButtonElement>(null);
+  // The parent re-renders every second while the timer runs; a ref keeps this effect from re-running.
+  const onCloseRef = useRef(onClose);
+  useEffect(() => { onCloseRef.current = onClose; }, [onClose]);
 
+  useEffect(() => {
+    if (!isOpen) return;
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') onCloseRef.current(); };
+    const previous = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    document.addEventListener('keydown', onKey);
+    requestAnimationFrame(() => closeRef.current?.focus());
+    return () => {
+      document.body.style.overflow = previous;
+      document.removeEventListener('keydown', onKey);
+    };
+  }, [isOpen]);
+
+  if (!isOpen || typeof document === 'undefined') return null;
+
+  // Only rendered in the browser, so reading the permission here is safe.
+  const canNotify = justEnabled || typeof Notification === 'undefined' || Notification.permission === 'granted';
   const left = remainingMs(timer, now);
   const progress = timer.durationMs > 0 ? 1 - left / timer.durationMs : 0;
   const color = timer.phase === 'work' ? WORK : BREAK;
-  const R = 108;
+  const R = 140;
   const C = 2 * Math.PI * R;
+  const today = overview?.today;
+  const count = today?.count ?? 0;
+  const untilLong = settings.long_break_every - timer.cycleDone;
 
   const update = (patch: Partial<PomodoroSettings>) => {
     const next = { ...settings, ...patch };
@@ -155,117 +177,145 @@ function PomodoroSheet({ isOpen, onClose, isEn, overview, onSettingsSaved }: {
     else { setJustEnabled(true); toast.success(isEn ? 'You will be notified when a timer ends.' : 'Süre bitince bildirim gelecek.'); }
   };
 
-  const today = overview?.today;
-  const untilLong = settings.long_break_every - timer.cycleDone;
-
-  return (
-    <BottomSheet isOpen={isOpen} onClose={onClose} title="Pomodoro">
-      <div className="p-4 sm:p-6 flex flex-col gap-5">
-        {/* Phase chips */}
-        <div className="grid grid-cols-3 gap-1.5 p-1 bg-black/30 rounded-2xl border border-white/5">
-          {(['work', 'short', 'long'] as PomodoroPhase[]).map((p) => (
-            <button key={p} type="button" onClick={() => pomodoroControls.switchPhase(p)} aria-pressed={timer.phase === p}
-              className={`py-2 rounded-xl text-xs font-bold transition-colors ${timer.phase === p ? 'text-black' : 'text-[var(--on-surface-variant)] hover:text-white'}`}
-              style={timer.phase === p ? { backgroundColor: p === 'work' ? WORK : BREAK } : undefined}>
-              {phaseLabel(p, isEn)}
-            </button>
-          ))}
-        </div>
-
-        {/* Ring */}
-        <div className="relative mx-auto w-[240px] h-[240px]">
-          <svg viewBox="0 0 240 240" className="w-full h-full -rotate-90" aria-hidden="true">
-            <circle cx="120" cy="120" r={R} fill="none" stroke="rgba(255,255,255,0.07)" strokeWidth="10" />
-            <circle cx="120" cy="120" r={R} fill="none" stroke={color} strokeWidth="10" strokeLinecap="round"
-              strokeDasharray={C} strokeDashoffset={C * (1 - Math.min(1, Math.max(0, progress)))} style={{ transition: 'stroke-dashoffset 1s linear' }} />
-          </svg>
-          <div className="absolute inset-0 flex flex-col items-center justify-center gap-1">
-            <span className="text-[11px] font-bold uppercase tracking-wider" style={{ color }}>{phaseLabel(timer.phase, isEn)}</span>
-            <span className="text-5xl font-extrabold text-white tabular-nums" aria-live="off">{formatClock(left)}</span>
-            <span className="text-[11px] text-white/50">
-              {timer.phase === 'work'
-                ? (isEn ? `${untilLong} until long break` : `Uzun molaya ${untilLong} pomo`)
-                : timer.status === 'idle' ? (isEn ? 'Ready' : 'Hazır') : (isEn ? 'Breathe' : 'Dinlen')}
-            </span>
+  // Rendered at the end of <body>: inside the card it sat under the sticky top bar.
+  return createPortal(
+    <div role="dialog" aria-modal="true" aria-label="Pomodoro" className="fixed inset-0 z-[120] bg-[#0c0e11] text-white flex flex-col animate-fade-in">
+      <div className="shrink-0 flex items-center justify-between px-4 sm:px-8 h-16 border-b border-white/[0.06]">
+        <div className="flex items-center gap-2.5">
+          <div className="w-8 h-8 rounded-lg bg-white/[0.04] border border-white/10 flex items-center justify-center text-[#8ec13b]">
+            <Timer size={16} />
           </div>
+          <span className="text-sm font-bold tracking-wider uppercase">Pomodoro</span>
         </div>
+        <button ref={closeRef} type="button" onClick={onClose} aria-label={isEn ? 'Close' : 'Kapat'}
+          className="w-11 h-11 rounded-full flex items-center justify-center text-white/70 hover:text-white hover:bg-white/[0.06] transition-colors">
+          <X size={20} />
+        </button>
+      </div>
 
-        <Controls size="lg" isEn={isEn} />
-
-        {/* Cycle dots */}
-        <div className="flex justify-center gap-1.5" aria-label={isEn ? 'Pomos in this round' : 'Bu turdaki pomolar'}>
-          {Array.from({ length: settings.long_break_every }, (_, i) => (
-            <span key={i} className="w-2.5 h-2.5 rounded-full" style={{ backgroundColor: i < timer.cycleDone ? WORK : 'rgba(255,255,255,0.12)' }} />
-          ))}
-        </div>
-
-        <input
-          type="text"
-          value={label}
-          maxLength={80}
-          onChange={(e) => pomodoroControls.setLabel(e.target.value)}
-          placeholder={isEn ? 'What are you working on? (optional)' : 'Ne üzerinde çalışıyorsun? (opsiyonel)'}
-          className="w-full bg-black/30 border border-white/10 rounded-xl px-3 py-2.5 text-sm text-white placeholder:text-white/30 focus:outline-none focus:border-[var(--primary,#8ec13b)]"
-        />
-
-        {!canNotify && (
-          <button type="button" onClick={askNotifications}
-            className="w-full flex items-center justify-center gap-2 py-2.5 rounded-xl border border-white/10 text-xs font-semibold text-white/85 hover:bg-white/5">
-            <Bell size={14} /> {isEn ? 'Notify me when a timer ends' : 'Süre bitince bildirim gönder'}
-          </button>
-        )}
-
-        {/* Today + week */}
-        <div className="flex flex-col gap-3 p-4 rounded-2xl bg-black/30 border border-white/5">
-          <div className="flex items-baseline justify-between">
-            <span className="text-xs font-bold uppercase tracking-wider text-[var(--on-surface-variant)]">{isEn ? 'Today' : 'Bugün'}</span>
-            <span className="text-sm text-white">
-              <strong className="text-lg tabular-nums">{today?.count ?? 0}</strong>
-              <span className="text-white/50">/{settings.daily_goal} pomo · {today?.minutes ?? 0} {isEn ? 'min' : 'dk'}</span>
-            </span>
-          </div>
-          {today && today.labels.length > 0 && (
-            <div className="flex flex-wrap gap-1.5">
-              {today.labels.map((l) => (
-                <span key={l.label} className="text-[11px] px-2 py-1 rounded-full bg-white/5 border border-white/10 text-white/80">
-                  {l.label} <strong className="text-white">×{l.count}</strong>
-                </span>
+      <div className="flex-1 overflow-y-auto">
+        <div className="max-w-6xl mx-auto px-5 sm:px-8 py-6 lg:py-10 grid gap-8 lg:gap-14 lg:grid-cols-[minmax(0,1fr)_380px] items-start">
+          {/* Timer */}
+          <section className="flex flex-col items-center gap-6 lg:pt-4">
+            <div className="grid grid-cols-3 gap-1 p-1 w-full max-w-sm bg-white/[0.04] rounded-2xl border border-white/[0.06]">
+              {(['work', 'short', 'long'] as PomodoroPhase[]).map((p) => (
+                <button key={p} type="button" onClick={() => pomodoroControls.switchPhase(p)} aria-pressed={timer.phase === p}
+                  className={`py-2.5 rounded-xl text-xs font-bold transition-colors ${timer.phase === p ? 'text-black' : 'text-white/55 hover:text-white'}`}
+                  style={timer.phase === p ? { backgroundColor: p === 'work' ? WORK : BREAK } : undefined}>
+                  {phaseLabel(p, isEn)}
+                </button>
               ))}
             </div>
-          )}
-          {overview && <WeekBars week={overview.week} goal={settings.daily_goal} isEn={isEn} />}
-          {overview && overview.streak > 1 && (
-            <span className="text-xs text-white/70 flex items-center gap-1.5"><Flame size={13} className="text-orange-400" />
-              {isEn ? `${overview.streak} days in a row` : `${overview.streak} gündür üst üste`}
-            </span>
-          )}
-        </div>
 
-        {/* Settings */}
-        <div className="rounded-2xl border border-white/5">
-          <button type="button" onClick={() => setShowSettings((v) => !v)} aria-expanded={showSettings}
-            className="w-full flex items-center justify-between px-4 py-3 text-xs font-bold uppercase tracking-wider text-[var(--on-surface-variant)]">
-            <span className="flex items-center gap-2"><Settings2 size={14} /> {isEn ? 'Timer settings' : 'Süre ayarları'}</span>
-            <span className="text-white/40 normal-case font-medium">{settings.work_minutes}/{settings.short_break_minutes}/{settings.long_break_minutes} {isEn ? 'min' : 'dk'}</span>
-          </button>
-          {showSettings && (
-            <div className="px-4 pb-3 divide-y divide-white/5">
-              <Stepper label={isEn ? 'Focus' : 'Odak süresi'} value={settings.work_minutes} min={1} max={180} unit={isEn ? 'min' : 'dk'} onChange={(v) => update({ work_minutes: v })} />
-              <Stepper label={isEn ? 'Short break' : 'Kısa mola'} value={settings.short_break_minutes} min={1} max={60} unit={isEn ? 'min' : 'dk'} onChange={(v) => update({ short_break_minutes: v })} />
-              <Stepper label={isEn ? 'Long break' : 'Uzun mola'} value={settings.long_break_minutes} min={1} max={90} unit={isEn ? 'min' : 'dk'} onChange={(v) => update({ long_break_minutes: v })} />
-              <Stepper label={isEn ? 'Long break every' : 'Uzun mola her'} value={settings.long_break_every} min={2} max={12} unit="pomo" onChange={(v) => update({ long_break_every: v })} />
-              <Stepper label={isEn ? 'Daily goal' : 'Günlük hedef'} value={settings.daily_goal} min={1} max={30} unit="pomo" onChange={(v) => update({ daily_goal: v })} />
-              <Toggle label={isEn ? 'Start breaks automatically' : 'Molalar kendiliğinden başlasın'} checked={settings.auto_start_breaks} onChange={(v) => update({ auto_start_breaks: v })} />
-              <Toggle label={isEn ? 'Start focus after a break automatically' : 'Moladan sonra odak kendiliğinden başlasın'} checked={settings.auto_start_work} onChange={(v) => update({ auto_start_work: v })} />
-              <button type="button" onClick={() => { update({ enabled: false }); onClose(); toast(isEn ? 'Hidden. Turn it back on in Profile.' : 'Gizlendi. Profil sayfasından yeniden açabilirsin.'); }}
-                className="w-full py-3 text-left text-xs text-white/55 hover:text-white">
-                {isEn ? 'Hide this card from the overview' : 'Bu kartı ana sayfadan gizle'}
-              </button>
+            <div className="relative w-[280px] h-[280px] sm:w-[340px] sm:h-[340px]">
+              <svg viewBox="0 0 320 320" className="w-full h-full -rotate-90" aria-hidden="true">
+                <circle cx="160" cy="160" r={R} fill="none" stroke="rgba(255,255,255,0.06)" strokeWidth="8" />
+                <circle cx="160" cy="160" r={R} fill="none" stroke={color} strokeWidth="8" strokeLinecap="round"
+                  strokeDasharray={C} strokeDashoffset={C * (1 - Math.min(1, Math.max(0, progress)))} style={{ transition: 'stroke-dashoffset 1s linear' }} />
+              </svg>
+              <div className="absolute inset-0 flex flex-col items-center justify-center gap-2">
+                <span className="text-xs font-bold uppercase tracking-[0.18em]" style={{ color }}>{phaseLabel(timer.phase, isEn)}</span>
+                <span className="text-6xl sm:text-7xl font-extrabold tabular-nums tracking-tight">{formatClock(left)}</span>
+                <span className="text-xs text-white/45">
+                  {timer.status === 'paused'
+                    ? (isEn ? 'Paused' : 'Duraklatıldı')
+                    : timer.phase === 'work'
+                      ? (isEn ? `${untilLong} until long break` : `Uzun molaya ${untilLong} pomo`)
+                      : timer.status === 'idle' ? (isEn ? 'Ready when you are' : 'Hazır olunca başlat') : (isEn ? 'Step away from the screen' : 'Ekrandan biraz uzaklaş')}
+                </span>
+              </div>
             </div>
-          )}
+
+            <Controls size="lg" isEn={isEn} />
+
+            <div className="flex gap-2" aria-label={isEn ? 'Pomos in this round' : 'Bu turdaki pomolar'}>
+              {Array.from({ length: settings.long_break_every }, (_, i) => (
+                <span key={i} className="w-2.5 h-2.5 rounded-full" style={{ backgroundColor: i < timer.cycleDone ? WORK : 'rgba(255,255,255,0.12)' }} />
+              ))}
+            </div>
+
+            <input
+              type="text"
+              value={label}
+              maxLength={80}
+              onChange={(e) => pomodoroControls.setLabel(e.target.value)}
+              placeholder={isEn ? 'What are you working on? (optional)' : 'Ne üzerinde çalışıyorsun? (opsiyonel)'}
+              className="w-full max-w-sm bg-white/[0.04] border border-white/[0.08] rounded-xl px-4 py-3 text-sm text-center text-white placeholder:text-white/30 focus:outline-none focus:border-[var(--primary,#8ec13b)]"
+            />
+          </section>
+
+          {/* Today, week, settings */}
+          <aside className="flex flex-col gap-4 w-full">
+            <div className="rounded-2xl bg-white/[0.03] border border-white/[0.06] p-5 flex flex-col gap-4">
+              <div className="flex items-end justify-between">
+                <div className="flex flex-col gap-1">
+                  <span className="text-[11px] font-bold uppercase tracking-wider text-white/50">{isEn ? 'Today' : 'Bugün'}</span>
+                  <span className="text-3xl font-extrabold tabular-nums leading-none">
+                    {count}<span className="text-base font-semibold text-white/40">/{settings.daily_goal} pomo</span>
+                  </span>
+                </div>
+                <span className="text-sm text-white/60 tabular-nums">{today?.minutes ?? 0} {isEn ? 'min focus' : 'dk odak'}</span>
+              </div>
+              <div className="h-1.5 rounded-full bg-white/[0.06] overflow-hidden">
+                <div className="h-full rounded-full" style={{ width: `${Math.min(100, (count / settings.daily_goal) * 100)}%`, backgroundColor: WORK }} />
+              </div>
+              {today && today.labels.length > 0 && (
+                <div className="flex flex-wrap gap-1.5">
+                  {today.labels.map((l) => (
+                    <span key={l.label} className="text-xs px-2.5 py-1 rounded-full bg-white/[0.05] border border-white/[0.08] text-white/80">
+                      {l.label} <strong className="text-white">×{l.count}</strong>
+                    </span>
+                  ))}
+                </div>
+              )}
+              {overview && overview.streak > 1 && (
+                <span className="text-xs text-white/65 flex items-center gap-1.5"><Flame size={13} className="text-orange-400" />
+                  {isEn ? `${overview.streak} days in a row` : `${overview.streak} gündür üst üste`}
+                </span>
+              )}
+            </div>
+
+            <div className="rounded-2xl bg-white/[0.03] border border-white/[0.06] p-5 flex flex-col gap-3">
+              <span className="text-[11px] font-bold uppercase tracking-wider text-white/50">{isEn ? 'Last 7 days' : 'Son 7 gün'}</span>
+              {overview && overview.week.some((d) => d.count > 0)
+                ? <WeekBars week={overview.week} goal={settings.daily_goal} isEn={isEn} />
+                : <p className="text-sm text-white/45">{isEn ? 'No pomos yet this week. Your first one will show here.' : 'Bu hafta henüz pomo yok. İlk pomon burada görünecek.'}</p>}
+            </div>
+
+            {!canNotify && (
+              <button type="button" onClick={askNotifications}
+                className="w-full flex items-center justify-center gap-2 py-3 rounded-2xl border border-white/[0.08] text-sm font-semibold text-white/85 hover:bg-white/[0.04]">
+                <Bell size={15} /> {isEn ? 'Notify me when a timer ends' : 'Süre bitince bildirim gönder'}
+              </button>
+            )}
+
+            <div className="rounded-2xl bg-white/[0.03] border border-white/[0.06]">
+              <button type="button" onClick={() => setShowSettings((v) => !v)} aria-expanded={showSettings}
+                className="w-full flex items-center justify-between px-5 py-4 text-[11px] font-bold uppercase tracking-wider text-white/50 hover:text-white/80">
+                <span className="flex items-center gap-2"><Settings2 size={14} /> {isEn ? 'Timer settings' : 'Süre ayarları'}</span>
+                <span className="normal-case font-medium text-white/40">{settings.work_minutes}/{settings.short_break_minutes}/{settings.long_break_minutes} {isEn ? 'min' : 'dk'}</span>
+              </button>
+              {showSettings && (
+                <div className="px-5 pb-3 divide-y divide-white/[0.05]">
+                  <Stepper label={isEn ? 'Focus' : 'Odak süresi'} value={settings.work_minutes} min={1} max={180} unit={isEn ? 'min' : 'dk'} onChange={(v) => update({ work_minutes: v })} />
+                  <Stepper label={isEn ? 'Short break' : 'Kısa mola'} value={settings.short_break_minutes} min={1} max={60} unit={isEn ? 'min' : 'dk'} onChange={(v) => update({ short_break_minutes: v })} />
+                  <Stepper label={isEn ? 'Long break' : 'Uzun mola'} value={settings.long_break_minutes} min={1} max={90} unit={isEn ? 'min' : 'dk'} onChange={(v) => update({ long_break_minutes: v })} />
+                  <Stepper label={isEn ? 'Long break every' : 'Uzun mola her'} value={settings.long_break_every} min={2} max={12} unit="pomo" onChange={(v) => update({ long_break_every: v })} />
+                  <Stepper label={isEn ? 'Daily goal' : 'Günlük hedef'} value={settings.daily_goal} min={1} max={30} unit="pomo" onChange={(v) => update({ daily_goal: v })} />
+                  <Toggle label={isEn ? 'Start breaks automatically' : 'Molalar kendiliğinden başlasın'} checked={settings.auto_start_breaks} onChange={(v) => update({ auto_start_breaks: v })} />
+                  <Toggle label={isEn ? 'Start focus after a break automatically' : 'Moladan sonra odak kendiliğinden başlasın'} checked={settings.auto_start_work} onChange={(v) => update({ auto_start_work: v })} />
+                  <button type="button" onClick={() => { update({ enabled: false }); onClose(); toast(isEn ? 'Hidden. Turn it back on in Profile.' : 'Gizlendi. Profil sayfasından yeniden açabilirsin.'); }}
+                    className="w-full py-3 text-left text-xs text-white/50 hover:text-white">
+                    {isEn ? 'Hide this card from the overview' : 'Bu kartı ana sayfadan gizle'}
+                  </button>
+                </div>
+              )}
+            </div>
+          </aside>
         </div>
       </div>
-    </BottomSheet>
+    </div>,
+    document.body
   );
 }
 
@@ -337,7 +387,7 @@ export function PomodoroCard({ isEn = false }: { isEn?: boolean }) {
         </div>
       </div>
 
-      <PomodoroSheet isOpen={open} onClose={() => setOpen(false)} isEn={isEn} overview={data} onSettingsSaved={(s) => setData((d) => d ? { ...d, settings: s } : d)} />
+      <FocusView isOpen={open} onClose={() => setOpen(false)} isEn={isEn} overview={data} onSettingsSaved={(s) => setData((d) => d ? { ...d, settings: s } : d)} />
     </div>
   );
 }
