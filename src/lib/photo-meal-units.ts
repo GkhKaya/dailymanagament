@@ -39,12 +39,16 @@ export function resolvePortion(ai: AiPortion, db?: { unit: string; perUnit: Nutr
   const amount = ai.amount > 0 ? ai.amount : 1;
 
   if (db && hasNutrition(db.perUnit)) {
+    let fromDb: ResolvedPortion | null = null;
     if (db.unit === ai.unit) {
-      return { amount, unit: ai.unit, perUnit: db.perUnit, basis: 'database' };
-    }
-    if (db.unit === 'gram' && ai.unit !== 'gram' && ai.totalGrams && ai.totalGrams > 0) {
+      fromDb = { amount, unit: ai.unit, perUnit: db.perUnit, basis: 'database' };
+    } else if (db.unit === 'gram' && ai.unit !== 'gram' && ai.totalGrams && ai.totalGrams > 0) {
       const gramsPerUnit = ai.totalGrams / amount;
-      return { amount, unit: ai.unit, perUnit: scale(db.perUnit, gramsPerUnit), basis: 'database_converted' };
+      fromDb = { amount, unit: ai.unit, perUnit: scale(db.perUnit, gramsPerUnit), basis: 'database_converted' };
+    }
+    // A database food far off from what is on the plate is a wrong match; the estimate wins then.
+    if (fromDb && (!hasNutrition(ai.totals) || isPlausibleCalories(fromDb.perUnit.calories * amount, ai.totals.calories))) {
+      return fromDb;
     }
   }
 
@@ -52,4 +56,15 @@ export function resolvePortion(ai: AiPortion, db?: { unit: string; perUnit: Nutr
     return { amount, unit: ai.unit, perUnit: scale(ai.totals, 1 / amount), basis: 'ai_estimate' };
   }
   return null;
+}
+
+/**
+ * The database value is trusted only when it lands near what the model saw on the plate.
+ * A 3x gap means the match is a different food (or a different preparation), so the estimate wins.
+ */
+export function isPlausibleCalories(databaseKcal: number, aiKcal: number): boolean {
+  if (!(databaseKcal > 0) || !(aiKcal > 0)) return true;
+  if (Math.max(databaseKcal, aiKcal) < 60) return true; // small items: a few kcal either way don't matter
+  const ratio = Math.max(databaseKcal, aiKcal) / Math.min(databaseKcal, aiKcal);
+  return ratio <= 2.2;
 }

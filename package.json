@@ -30,7 +30,7 @@
     "test:health-import": "node --experimental-strip-types --test tests/health-import-rules.test.mjs",
     "test:finance-periods": "node --experimental-strip-types --test tests/finance-period-rules.test.mjs",
     "test:transaction-suggestions": "node --experimental-strip-types --test tests/transaction-suggestions.test.mjs",
-    "test:photo-meal": "node --experimental-strip-types --test tests/photo-meal-units.test.mjs",
+    "test:photo-meal": "node --experimental-strip-types --test tests/photo-meal-units.test.mjs tests/photo-meal-match.test.mjs",
     "test:ocr": "node --experimental-strip-types --test tests/mistral-ocr.test.mjs tests/gemini-vision.test.mjs",
     "test:workout": "node --experimental-strip-types --test tests/workout-utils.test.mjs tests/workout-notes.test.mjs",
     "test:translation": "node --experimental-strip-types --test tests/translation.test.mjs",

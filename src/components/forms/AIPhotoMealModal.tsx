@@ -6,6 +6,9 @@ import { addMealsAction } from "@/actions/health";
 import toast from "react-hot-toast";
 import { useTranslation } from "@/hooks/useTranslation";
 
+type Nutrition = { calories: number; protein_g: number; carbs_g: number; fat_g: number; sugar_g: number };
+type PortionChoice = { name: string; gram_weight: number; isRawGram?: boolean };
+
 interface AnalyzedItem {
   id: string;
   food_name: string;
@@ -16,6 +19,15 @@ interface AnalyzedItem {
   matched_in_db: boolean;
   food_cache_id?: string;
   selected: boolean;
+  grams?: number;
+  per_gram?: Nutrition;
+  portions?: Array<{ name: string; gram_weight: number }>;
+  confidence?: 'high' | 'medium' | 'low';
+  db_unit?: string;
+  /** Client state: what the user picked. Without per_gram only `amount` × per_unit is used. */
+  choices: PortionChoice[];
+  choiceIdx: number;
+  qty: number;
   per_unit: {
     calories: number;
     protein_g: number;
@@ -38,6 +50,50 @@ interface AIPhotoMealModalProps {
   onSuccess: () => void;
   currentDate?: string;
   initialMealType?: 'breakfast' | 'lunch' | 'dinner' | 'snack';
+}
+
+const GRAM_CHOICE: PortionChoice = { name: 'Gram', gram_weight: 1, isRawGram: true };
+
+function round1(n: number) {
+  return Math.round(n * 10) / 10;
+}
+
+function nutritionFor(n: Nutrition, factor: number): Nutrition {
+  return {
+    calories: Math.round(n.calories * factor),
+    protein_g: round1(n.protein_g * factor),
+    carbs_g: round1(n.carbs_g * factor),
+    fat_g: round1(n.fat_g * factor),
+    sugar_g: round1(n.sugar_g * factor),
+  };
+}
+
+/** Grams on the plate for the current pick, or null when the item has no weight to work with. */
+function itemGrams(item: AnalyzedItem): number | null {
+  if (!item.per_gram) return null;
+  const choice = item.choices[item.choiceIdx];
+  return choice ? item.qty * choice.gram_weight : null;
+}
+
+function recalc(item: AnalyzedItem): AnalyzedItem {
+  const grams = itemGrams(item);
+  const calculated = grams !== null && item.per_gram ? nutritionFor(item.per_gram, grams) : nutritionFor(item.per_unit, item.qty);
+  return { ...item, calculated };
+}
+
+/** "4" + "1 Adet" → "4 Adet"; "1,25" + "1 Porsiyon" → "1,25 Porsiyon". */
+function portionCount(qty: number, portionName: string, isEn: boolean): string {
+  const shown = isEn ? String(qty) : String(qty).replace('.', ',');
+  return /^1\s/.test(portionName) ? `${shown} ${portionName.slice(2)}` : `${shown} x ${portionName}`;
+}
+
+function toClientItem(raw: Omit<AnalyzedItem, 'selected' | 'choices' | 'choiceIdx' | 'qty'>): AnalyzedItem {
+  const portions: PortionChoice[] = Array.isArray(raw.portions) ? raw.portions : [];
+  const choices = raw.per_gram ? [...portions, GRAM_CHOICE] : [];
+  const startsInGrams = raw.unit_type === 'gram' || portions.length === 0;
+  const choiceIdx = raw.per_gram ? (startsInGrams ? choices.length - 1 : 0) : 0;
+  const qty = raw.per_gram && startsInGrams ? Math.round(raw.grams || raw.amount) : raw.amount;
+  return recalc({ ...raw, selected: true, choices, choiceIdx, qty });
 }
 
 /** Downscales a photo to at most 1600px on its long side as a JPEG data URL. Also turns HEIC into JPEG. */
@@ -135,10 +191,7 @@ export function AIPhotoMealModal({
 
       setMealName(data.meal_name || (isEn ? 'Meal Photo' : 'Görsel Yemek'));
       
-      const processed: AnalyzedItem[] = (data.items || []).map((item: any) => ({
-        ...item,
-        selected: true,
-      }));
+      const processed: AnalyzedItem[] = (data.items || []).map(toClientItem);
 
       setItems(processed);
       toast.success(directiveToUse 
@@ -155,23 +208,19 @@ export function AIPhotoMealModal({
   };
 
   const handleAmountChange = (id: string, newAmount: number) => {
-    const amount = Math.max(1, newAmount);
+    const qty = Number.isFinite(newAmount) ? Math.max(0, newAmount) : 0;
+    setItems(prev => prev.map(item => item.id === id ? recalc({ ...item, qty }) : item));
+  };
+
+  /** Switching portions keeps the food on the plate the same weight ("2 adet" → 360 gram). */
+  const handleChoiceChange = (id: string, nextIdx: number) => {
     setItems(prev => prev.map(item => {
       if (item.id !== id) return item;
-
-      const calculated = {
-        calories: Math.round(item.per_unit.calories * amount),
-        protein_g: Math.round(item.per_unit.protein_g * amount * 10) / 10,
-        carbs_g: Math.round(item.per_unit.carbs_g * amount * 10) / 10,
-        fat_g: Math.round(item.per_unit.fat_g * amount * 10) / 10,
-        sugar_g: Math.round(item.per_unit.sugar_g * amount * 10) / 10,
-      };
-
-      return {
-        ...item,
-        amount,
-        calculated,
-      };
+      const next = item.choices[nextIdx];
+      const grams = itemGrams(item);
+      if (!next || grams === null) return item;
+      const qty = next.isRawGram ? Math.round(grams) : Math.max(0.25, Math.round((grams / next.gram_weight) * 4) / 4);
+      return recalc({ ...item, choiceIdx: nextIdx, qty });
     }));
   };
 
@@ -198,7 +247,7 @@ export function AIPhotoMealModal({
     );
 
   const handleSaveMeal = async () => {
-    const selectedItems = items.filter(i => i.selected);
+    const selectedItems = items.filter(i => i.selected && i.qty > 0);
     if (selectedItems.length === 0) {
       toast.error(isEn ? 'Please select at least one food item to add.' : 'Lütfen eklemek istediğiniz en az bir besini seçin.');
       return;
@@ -207,20 +256,39 @@ export function AIPhotoMealModal({
     setIsSaving(true);
     const dateStr = currentDate || new Date().toISOString().slice(0, 10);
 
-    const payload = selectedItems.map(item => ({
-      date: dateStr,
-      type: mealType,
-      food_name: (isEn && item.food_name_en) ? item.food_name_en : item.food_name,
-      serving_description: `${item.amount} ${item.unit_type}`,
-      quantity: item.amount,
-      unit_type: item.unit_type,
-      calories: item.calculated.calories,
-      protein_g: item.calculated.protein_g,
-      carbs_g: item.calculated.carbs_g,
-      fat_g: item.calculated.fat_g,
-      sugar_g: item.calculated.sugar_g,
-      food_cache_id: item.food_cache_id,
-    }));
+    const payload = selectedItems.map(item => {
+      const grams = itemGrams(item);
+      const choice = item.choices[item.choiceIdx];
+      // Stored foods kept per piece/bowl stay in that unit while the detected portion is used.
+      const keepsDbUnit = item.db_unit && item.db_unit !== 'gram' && choice && !choice.isRawGram && item.choiceIdx === 0;
+      let quantity = item.qty;
+      let unit_type = item.unit_type;
+      let serving_description = `${item.qty} ${item.unit_type}`;
+      let food_cache_id = item.food_cache_id;
+      if (grams !== null && choice && !keepsDbUnit) {
+        const g = Math.round(grams);
+        quantity = g;
+        unit_type = 'gram';
+        serving_description = choice.isRawGram
+          ? `${g} gram`
+          : item.qty === 1 ? `${choice.name} (${g} g)` : `${portionCount(item.qty, choice.name, isEn)} (${g} g)`;
+        if (item.db_unit && item.db_unit !== 'gram') food_cache_id = undefined;
+      }
+      return {
+        date: dateStr,
+        type: mealType,
+        food_name: (isEn && item.food_name_en) ? item.food_name_en : item.food_name,
+        serving_description,
+        quantity,
+        unit_type,
+        calories: item.calculated.calories,
+        protein_g: item.calculated.protein_g,
+        carbs_g: item.calculated.carbs_g,
+        fat_g: item.calculated.fat_g,
+        sugar_g: item.calculated.sugar_g,
+        food_cache_id,
+      };
+    });
 
     try {
       const res = await addMealsAction(payload);
@@ -529,18 +597,47 @@ export function AIPhotoMealModal({
                             </button>
                           </div>
 
+                          {(item.description || item.confidence === 'low') && (
+                            <p className="pl-6 -mt-1 text-[11px] leading-4 text-white/50 line-clamp-2">
+                              {item.confidence === 'low' && (
+                                <span className="text-amber-400 font-semibold">{isEn ? 'Not sure, check it. ' : 'Emin değil, kontrol et. '}</span>
+                              )}
+                              {item.description}
+                            </p>
+                          )}
+
                           {/* Controls & Macros */}
                           <div className="flex flex-wrap items-center justify-between gap-2 pl-6 pt-1 border-t border-white/5">
-                            <div className="flex items-center gap-2">
-                              <span className="text-xs text-[var(--on-surface-variant)]">{isEn ? 'Amount:' : 'Miktar:'}</span>
+                            <div className="flex items-center gap-2 flex-wrap">
                               <input
                                 type="number"
-                                min="1"
-                                value={item.amount}
-                                onChange={(e) => handleAmountChange(item.id, Number(e.target.value))}
-                                className="w-16 bg-black/40 border border-white/10 rounded-lg px-2 py-1 text-xs text-white font-bold text-center focus:outline-none focus:border-emerald-500"
+                                inputMode="decimal"
+                                min={item.choices[item.choiceIdx]?.isRawGram ? 1 : 0.25}
+                                step={item.choices[item.choiceIdx]?.isRawGram || item.unit_type === 'gram' && !item.per_gram ? 10 : 0.25}
+                                value={item.qty}
+                                onChange={(e) => handleAmountChange(item.id, Number(e.target.value.replace(',', '.')))}
+                                aria-label={isEn ? 'Amount' : 'Miktar'}
+                                className="w-16 bg-black/40 border border-white/10 rounded-lg px-2 py-1.5 text-xs text-white font-bold text-center focus:outline-none focus:border-emerald-500"
                               />
-                              <span className="text-xs text-white/80 font-medium">{item.unit_type}</span>
+                              {item.choices.length > 1 ? (
+                                <select
+                                  value={item.choiceIdx}
+                                  onChange={(e) => handleChoiceChange(item.id, Number(e.target.value))}
+                                  aria-label={isEn ? 'Portion' : 'Porsiyon'}
+                                  className="bg-black/40 border border-white/10 rounded-lg px-2 py-1.5 text-xs text-white font-medium focus:outline-none focus:border-emerald-500 max-w-[11rem]"
+                                >
+                                  {item.choices.map((c, idx) => (
+                                    <option key={`${c.name}-${idx}`} value={idx}>
+                                      {c.isRawGram ? (isEn ? 'Grams' : 'Gram') : `${c.name} (${Math.round(c.gram_weight)} g)`}
+                                    </option>
+                                  ))}
+                                </select>
+                              ) : (
+                                <span className="text-xs text-white/80 font-medium">{item.choices[0]?.isRawGram ? (isEn ? 'grams' : 'gram') : item.unit_type}</span>
+                              )}
+                              {itemGrams(item) !== null && !item.choices[item.choiceIdx]?.isRawGram && (
+                                <span className="text-[11px] text-white/45 tabular-nums">≈ {Math.round(itemGrams(item) as number)} g</span>
+                              )}
                             </div>
 
                             {/* Item Macros */}

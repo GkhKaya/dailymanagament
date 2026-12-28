@@ -99,7 +99,7 @@ export function PwaInstallBanner() {
 
   return (
     <>
-      <div className="fixed bottom-3 left-3 right-3 sm:left-auto sm:right-4 sm:bottom-4 sm:max-w-sm z-[110] animate-slide-up">
+      <div className="fixed bottom-3 left-3 right-3 sm:left-auto sm:right-4 sm:bottom-4 sm:max-w-sm z-[90] animate-slide-up">
         <div className="relative bg-[#141420]/95 backdrop-blur-2xl border border-white/15 rounded-3xl p-3.5 sm:p-4 shadow-[0_15px_40px_rgba(0,0,0,0.7)] flex flex-col gap-3">
           
           {/* Top Row */}
