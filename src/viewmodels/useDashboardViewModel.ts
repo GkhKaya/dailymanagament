@@ -100,7 +100,9 @@ export function useDashboardViewModel() {
     try {
       const result = await fetchPromise;
       if (result.success && result.data) {
-        healthCacheMap.set(dateKey, { data: result.data, timestamp: Date.now() });
+        // A page waiting for its goals sends the user to setup; caching that answer would send them back there
+        // again right after they finish it.
+        if (!result.data.healthSetupPending) healthCacheMap.set(dateKey, { data: result.data, timestamp: Date.now() });
         setHealthData(result.data);
       } else {
         console.error(result.error);
