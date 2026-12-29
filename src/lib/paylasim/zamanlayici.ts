@@ -1,4 +1,5 @@
 import { AYAR, ISLER, dosyaOku, kova, veritabani, type IgAyar, type PaylasimIsi } from './depo';
+import { PAYLASIM_SURUM, ayarHesabi, hesapSuzgeci } from './hesaplar';
 import { igPaylas } from './instagram';
 
 const ARALIK_MS = 5 * 60 * 1000;
@@ -26,7 +27,7 @@ export async function paylasimTur(simdi = new Date()) {
     const db = await veritabani();
     const isler = db.collection<PaylasimIsi>(ISLER);
     const ayarlar = db.collection<{ _id: string } & Record<string, unknown>>(AYAR);
-    await ayarlar.updateOne({ _id: 'kalp' }, { $set: { son: simdi } }, { upsert: true });
+    await ayarlar.updateOne({ _id: 'kalp' }, { $set: { son: simdi, surum: PAYLASIM_SURUM } }, { upsert: true });
 
     // yarıda kalan (sunucu yeniden başladı vb.) işleri serbest bırak
     await isler.updateMany(
@@ -35,11 +36,13 @@ export async function paylasimTur(simdi = new Date()) {
     );
 
     const { tarih, saat } = turkiyeSaati(simdi);
-    const ayar = (await ayarlar.findOne({ _id: 'instagram' })) as unknown as IgAyar | null;
-    if (ayar?.token) {
+    const igAyarlar = (await ayarlar.find({ _id: { $regex: '^instagram(:|$)' } }).sort({ _id: 1 }).toArray()) as unknown as IgAyar[];
+    for (const ayar of igAyarlar) {
+      const hesap = ayarHesabi(ayar._id);
+      if (!hesap || !ayar.token) continue;
       for (;;) {
         const is = await isler.findOneAndUpdate(
-          { tarih, saat: { $lte: saat }, 'ig.durum': 'bekliyor', 'ig.deneme': { $lt: EN_FAZLA_DENEME } },
+          { ...hesapSuzgeci(hesap), tarih, saat: { $lte: saat }, 'ig.durum': 'bekliyor', 'ig.deneme': { $lt: EN_FAZLA_DENEME } },
           { $set: { 'ig.durum': 'gonderiliyor', 'ig.guncelleme': new Date() } },
           { returnDocument: 'after' },
         );
@@ -55,7 +58,7 @@ export async function paylasimTur(simdi = new Date()) {
             { _id: is._id },
             { $set: { 'ig.durum': deneme >= EN_FAZLA_DENEME ? 'hata' : 'bekliyor', 'ig.deneme': deneme, 'ig.hata': String(e instanceof Error ? e.message : e).slice(0, 1500), 'ig.guncelleme': new Date() }, $push: { 'ig.gecmis': { zaman: new Date(), kapakli: Boolean(kapakUrl), hata: String(e instanceof Error ? e.message : e).slice(0, 1500) } } } as never,
           );
-          console.error('Instagram paylaşımı başarısız', is.ad, e);
+          console.error('Instagram paylaşımı başarısız', hesap, is.ad, e);
         }
       }
     }
