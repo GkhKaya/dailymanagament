@@ -3,6 +3,7 @@ import { WeightLog } from "@/models/WeightLog";
 import { HealthPeriod } from "@/models/HealthPeriod";
 import { logDate, needsHealthSetup, trMidnight, type HealthDay, type HealthWeigh } from "@/lib/health-period-rules";
 import { User } from "@/models/User";
+import { getStandalonePageName } from "@/lib/finance-period-store";
 
 /*
  * Server-only helpers that take the user id explicitly.
@@ -13,7 +14,8 @@ import { User } from "@/models/User";
 export async function getCurrentHealthPeriodForUser(userId: string): Promise<{ id: string | null; startDay: string | null; name: string | null }> {
   const latest = await HealthPeriod.findOne({ user_id: userId }, { end_day: 1, next_name: 1 }).sort({ end_day: -1 })
     .lean<{ _id: unknown; end_day: string; next_name?: string | null } | null>();
-  return latest ? { id: String(latest._id), startDay: latest.end_day, name: latest.next_name || null } : { id: null, startDay: null, name: null };
+  if (latest) return { id: String(latest._id), startDay: latest.end_day, name: latest.next_name || null };
+  return { id: null, startDay: null, name: await getStandalonePageName(userId, 'health') };
 }
 
 /** The archived page that holds `day`, if any. */

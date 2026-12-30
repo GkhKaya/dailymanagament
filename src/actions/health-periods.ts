@@ -10,8 +10,12 @@ import { WorkoutRoutine } from "@/models/WorkoutRoutine";
 import { SavedFood } from "@/models/SavedFood";
 import { HealthPeriod } from "@/models/HealthPeriod";
 import { trDay } from "@/lib/weekly-summary";
+import { DailyLog } from "@/models/DailyLog";
+import { WeightLog } from "@/models/WeightLog";
+import { parsePageDeleteMode, type PageDeleteMode } from "@/lib/page-delete-rules";
 import { getCurrentHealthPeriodForUser, loadHealthWindow, markHealthSetupDone } from "@/lib/health-period-store";
-import { monthlyBreakdown, summarizeHealth, topFoods, type HealthDay, type HealthMonth, type HealthPageStats } from "@/lib/health-period-rules";
+import { getStandalonePageName, setStandalonePageName } from "@/lib/finance-period-store";
+import { logDate, monthlyBreakdown, summarizeHealth, topFoods, trMidnight, type HealthDay, type HealthMonth, type HealthPageStats } from "@/lib/health-period-rules";
 
 async function getUserId() {
   const session = await auth.api.getSession({ headers: await headers() });
@@ -69,7 +73,8 @@ export async function listHealthPeriodsAction(): Promise<{ success: boolean; cur
     await connectDB();
     const userId = await getUserId();
     const rows = await HealthPeriod.find({ user_id: userId }, { name: 1, next_name: 1, start_day: 1, end_day: 1, stats: 1 }).sort({ end_day: -1 }).lean<LeanPeriod[]>();
-    return { success: true, currentStartDay: rows[0]?.end_day ?? null, currentName: rows[0]?.next_name ?? null, periods: rows.map(toSummary) };
+    const currentName = rows.length ? (rows[0].next_name ?? null) : await getStandalonePageName(userId, 'health');
+    return { success: true, currentStartDay: rows[0]?.end_day ?? null, currentName, periods: rows.map(toSummary) };
   } catch (e: unknown) {
     console.error(e);
     return { success: false, currentStartDay: null, currentName: null, periods: [], error: (e as Error).message };
@@ -247,8 +252,8 @@ export async function renameHealthPeriodAction(id: string, name: string): Promis
     if (!clean) return { success: false, error: 'Sayfa adı gerekli.' };
     if (id === 'current') {
       const current = await getCurrentHealthPeriodForUser(userId);
-      if (!current.id) return { success: false, error: 'Önce bir sayfa arşivlenmeli.' };
-      await HealthPeriod.updateOne({ _id: current.id, user_id: userId }, { $set: { next_name: clean } });
+      if (current.id) await HealthPeriod.updateOne({ _id: current.id, user_id: userId }, { $set: { next_name: clean } });
+      else await setStandalonePageName(userId, 'health', clean);
     } else {
       if (!mongoose.Types.ObjectId.isValid(id)) return { success: false, error: 'Sayfa bulunamadı.' };
       const res = await HealthPeriod.updateOne({ _id: new mongoose.Types.ObjectId(id), user_id: userId }, { $set: { name: clean } });
@@ -334,6 +339,63 @@ export async function completeHealthSetupAction(): Promise<{ success: boolean; e
     revalidatePath('/dashboard');
     return { success: true };
   } catch (e: unknown) {
+    return { success: false, error: (e as Error).message };
+  }
+}
+
+/**
+ * Deletes an archived health page. The page after it (archived, or the current one) takes over its days.
+ * merge: daily logs and weigh-ins stay and now belong to that next page. purge: they are deleted with it.
+ */
+export async function deleteHealthPeriodAction(id: string, modeInput: PageDeleteMode): Promise<{ success: boolean; deleted?: number; error?: string }> {
+  try {
+    await connectDB();
+    const userId = await getUserId();
+    if (!mongoose.Types.ObjectId.isValid(id)) return { success: false, error: 'Sayfa bulunamadı.' };
+    const mode = parsePageDeleteMode(modeInput);
+    const page = await HealthPeriod.findOne({ _id: new mongoose.Types.ObjectId(id), user_id: userId })
+      .lean<{ _id: mongoose.Types.ObjectId; start_day: string | null; end_day: string; next_name?: string | null; setup_pending?: boolean } | null>();
+    if (!page) return { success: false, error: 'Sayfa bulunamadı.' };
+
+    const [prev, next] = await Promise.all([
+      HealthPeriod.findOne({ user_id: userId, end_day: { $lt: page.end_day } }, { _id: 1 }).sort({ end_day: -1 }).lean<{ _id: mongoose.Types.ObjectId } | null>(),
+      HealthPeriod.findOne({ user_id: userId, end_day: { $gt: page.end_day } }, { _id: 1, end_day: 1 }).sort({ end_day: 1 }).lean<{ _id: mongoose.Types.ObjectId; end_day: string } | null>(),
+    ]);
+    if (!next && page.setup_pending === true) {
+      return { success: false, error: 'Önce şu anki sayfanın hedeflerini girip kurulumu bitir, sonra bu sayfayı silebilirsin.' };
+    }
+
+    let deleted = 0;
+    if (mode === 'purge') {
+      const logRange: Record<string, Date> = { $lt: logDate(page.end_day) };
+      const weighRange: Record<string, Date> = { $lt: trMidnight(page.end_day) };
+      if (page.start_day) { logRange.$gte = logDate(page.start_day); weighRange.$gte = trMidnight(page.start_day); }
+      const [logs, weighs] = await Promise.all([
+        DailyLog.deleteMany({ user_id: userId, date: logRange }),
+        WeightLog.deleteMany({ user_id: userId, date: weighRange }),
+      ]);
+      deleted = (logs.deletedCount ?? 0) + (weighs.deletedCount ?? 0);
+    }
+
+    if (next) {
+      const window = await loadHealthWindow(userId, page.start_day, next.end_day);
+      await HealthPeriod.updateOne({ _id: next._id, user_id: userId }, {
+        $set: { start_day: page.start_day ?? null, stats: summarizeHealth(window.days, window.weighs) },
+      });
+    }
+    if (prev) {
+      const set: Record<string, unknown> = { next_name: page.next_name ?? null };
+      if (!next) set.setup_pending = false;
+      await HealthPeriod.updateOne({ _id: prev._id, user_id: userId }, { $set: set });
+    } else if (!next) {
+      await setStandalonePageName(userId, 'health', page.next_name ?? null);
+    }
+    await HealthPeriod.deleteOne({ _id: page._id, user_id: userId });
+
+    revalidatePath('/dashboard');
+    return { success: true, deleted };
+  } catch (e: unknown) {
+    console.error(e);
     return { success: false, error: (e as Error).message };
   }
 }

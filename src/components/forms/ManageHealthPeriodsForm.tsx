@@ -2,7 +2,9 @@
 
 import React, { useEffect, useState } from 'react';
 import toast from 'react-hot-toast';
-import { Archive, ArrowLeft, Check, Dumbbell, FilePlus2, Flame, HeartPulse, Moon, Pencil, Scale, Search, Target, Utensils } from 'lucide-react';
+import { Archive, ArrowLeft, Check, Dumbbell, FilePlus2, Flame, HeartPulse, Moon, Pencil, Scale, Search, Target, Trash2, Utensils } from 'lucide-react';
+import { DeletePagePanel } from '../ui/DeletePagePanel';
+import type { PageDeleteMode } from '@/lib/page-delete-rules';
 import { useTranslation } from '@/hooks/useTranslation';
 import { LoadingSpinner } from '../ui/LoadingSpinner';
 import { trDay } from '@/lib/weekly-summary';
@@ -13,6 +15,7 @@ import {
   getHealthPeriodDetailAction,
   listHealthPeriodsAction,
   renameHealthPeriodAction,
+  deleteHealthPeriodAction,
   restoreFromHealthPeriodAction,
   startNewHealthPeriodAction,
   type HealthCarryOver,
@@ -62,6 +65,7 @@ export function ManageHealthPeriodsForm({ onClose, onChanged, openPageId }: { on
   const [tab, setTab] = useState<'summary' | 'days' | 'saved'>('summary');
   const [query, setQuery] = useState('');
   const [restoring, setRestoring] = useState<string | null>(null);
+  const [deleting, setDeleting] = useState(false);
 
   const applyList = (res: Awaited<ReturnType<typeof listHealthPeriodsAction>>) => {
     if (res.success) {
@@ -119,7 +123,33 @@ export function ManageHealthPeriodsForm({ onClose, onChanged, openPageId }: { on
     setDetail(res.data);
     setTab('summary');
     setQuery('');
+    setDeleting(false);
     setStep('detail');
+  };
+
+  // The page that takes over a deleted page's days: the next archived one (list is newest first), else the current.
+  const followingName = (id: string) => {
+    const i = periods.findIndex((p) => p.id === id);
+    return i > 0 ? periods[i - 1].name : (currentName || (isEn ? 'Current page' : 'Güncel sayfa'));
+  };
+
+  const deletePage = async (mode: PageDeleteMode) => {
+    if (!detail) return false;
+    const next = followingName(detail.id);
+    const res = await deleteHealthPeriodAction(detail.id, mode);
+    if (!res.success) {
+      toast.error(res.error || (isEn ? 'Could not delete the page.' : 'Sayfa silinemedi.'));
+      return false;
+    }
+    toast.success(mode === 'purge'
+      ? (isEn ? `"${detail.name}" and its ${res.deleted ?? 0} record(s) deleted.` : `"${detail.name}" ve ${res.deleted ?? 0} kayıt silindi.`)
+      : (isEn ? `"${detail.name}" deleted. Its records are now in "${next}".` : `"${detail.name}" silindi. Kayıtları artık "${next}" sayfasında.`));
+    setDeleting(false);
+    setDetail(null);
+    setStep('list');
+    onChanged();
+    applyList(await listHealthPeriodsAction());
+    return true;
   };
 
   const saveRename = async () => {
@@ -193,9 +223,16 @@ export function ManageHealthPeriodsForm({ onClose, onChanged, openPageId }: { on
 
     return (
       <div className="flex flex-col gap-5 animate-fade-in">
-        <button type="button" onClick={() => { setStep('list'); setDetail(null); }} className="self-start flex items-center gap-1.5 text-sm text-[var(--on-surface-variant)] hover:text-white cursor-pointer">
-          <ArrowLeft size={16} /> {isEn ? 'All pages' : 'Tüm sayfalar'}
-        </button>
+        <div className="flex items-center justify-between gap-2">
+          <button type="button" onClick={() => { setStep('list'); setDetail(null); setDeleting(false); }} className="flex items-center gap-1.5 text-sm text-[var(--on-surface-variant)] hover:text-white cursor-pointer">
+            <ArrowLeft size={16} /> {isEn ? 'All pages' : 'Tüm sayfalar'}
+          </button>
+          {!deleting && (
+            <button type="button" onClick={() => setDeleting(true)} className="min-h-9 flex items-center gap-1.5 px-3 rounded-full text-xs font-semibold text-red-300 hover:text-red-200 hover:bg-red-500/10 cursor-pointer">
+              <Trash2 size={14} /> {isEn ? 'Delete page' : 'Sayfayı sil'}
+            </button>
+          )}
+        </div>
 
         <div>
           {renaming?.id === detail.id ? renameBox(detail.id) : (
@@ -213,6 +250,25 @@ export function ManageHealthPeriodsForm({ onClose, onChanged, openPageId }: { on
             </p>
           )}
         </div>
+
+        {deleting && (() => {
+          const parts = [
+            detail.days.length ? (isEn ? `${detail.days.length} day log(s)` : `${detail.days.length} günlük kayıt`) : null,
+            detail.weighs.length ? (isEn ? `${detail.weighs.length} weigh-in(s)` : `${detail.weighs.length} tartı`) : null,
+          ].filter(Boolean);
+          return (
+            <DeletePagePanel
+              isEn={isEn}
+              pageName={detail.name}
+              nextName={followingName(detail.id)}
+              recordCount={detail.days.length + detail.weighs.length}
+              recordsLabel={parts.join(isEn ? ' and ' : ' ve ')}
+              note={isEn ? 'Your current goals, workout program and saved foods do not change.' : 'Şu anki hedeflerin, antrenman programın ve kayıtlı yemeklerin değişmez.'}
+              onCancel={() => setDeleting(false)}
+              onDelete={deletePage}
+            />
+          );
+        })()}
 
         <div className="flex gap-1.5">
           {([['summary', isEn ? 'Summary' : 'Özet'], ['days', isEn ? `Days (${detail.days.length})` : `Günler (${detail.days.length})`], ['saved', isEn ? 'Saved' : 'Kayıtlı']] as const).map(([id, label]) => (
@@ -462,9 +518,7 @@ export function ManageHealthPeriodsForm({ onClose, onChanged, openPageId }: { on
           {renaming?.id === 'current' ? renameBox('current') : (
             <div className="flex items-center gap-2">
               <p className="text-lg font-bold text-white truncate">{currentName || (isEn ? 'Current page' : 'Güncel sayfa')}</p>
-              {currentStartDay && (
-                <button type="button" onClick={() => setRenaming({ id: 'current', value: currentName || '' })} aria-label={isEn ? 'Rename current page' : 'Güncel sayfanın adını değiştir'} className="min-h-9 min-w-9 flex items-center justify-center rounded-full text-[var(--on-surface-variant)] hover:text-white hover:bg-white/10 cursor-pointer"><Pencil size={14} /></button>
-              )}
+              <button type="button" onClick={() => setRenaming({ id: 'current', value: currentName || '' })} aria-label={isEn ? 'Rename current page' : 'Güncel sayfanın adını değiştir'} className="min-h-9 min-w-9 flex items-center justify-center rounded-full text-[var(--on-surface-variant)] hover:text-white hover:bg-white/10 cursor-pointer"><Pencil size={14} /></button>
             </div>
           )}
           <p className="text-xs text-[var(--on-surface-variant)] mt-0.5">

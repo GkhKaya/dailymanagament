@@ -101,7 +101,7 @@ export function DashboardSheetManager({
       );
       case 'addAccount': return <AddAccountForm onClose={() => setActiveSheet(null)} onSuccess={handleSuccess} />;
       case 'healthPeriods': return <ManageHealthPeriodsForm onClose={() => setActiveSheet(null)} onChanged={refreshData} openPageId={(sheetPayload as { openPageId?: string } | null)?.openPageId} />;
-      case 'financePeriods': return <ManageFinancePeriodsForm onClose={() => setActiveSheet(null)} onStarted={() => { refreshData(); setActiveSheet(null); }} />;
+      case 'financePeriods': return <ManageFinancePeriodsForm onClose={() => setActiveSheet(null)} onStarted={() => { refreshData(); setActiveSheet(null); }} onChanged={refreshData} />;
       case 'transferAccounts': return <TransferAccountsForm accounts={financeData?.accounts || []} currentDate={localDateStr} onSuccess={handleSuccess} onClose={() => setActiveSheet(null)} />;
       case 'editAccount': return <EditAccountForm onSuccess={handleSuccess} initialData={sheetPayload} accounts={financeData?.accounts || []} />;
       case 'categories': return <ManageCategoriesForm onClose={() => setActiveSheet(null)} onSuccess={handleSuccess} categories={financeData?.categories || []} />;

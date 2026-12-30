@@ -17,6 +17,7 @@ import { CompanyPeriod } from '@/models/CompanyPeriod';
 import { companyDayStart, getCurrentCompanyPage } from '@/lib/company-period-store';
 import { trDay } from '@/lib/weekly-summary';
 import { closePage, nextOpenings } from '@/lib/company-page-rules';
+import { openingsAfterPageDelete, parsePageDeleteMode, type PageDeleteMode } from '@/lib/page-delete-rules';
 
 export type CompanyWorkspaceData = {
   companies: Array<{ id: string; name: string; currency: string; role: CompanyRole }>;
@@ -299,7 +300,8 @@ export async function listCompanyPagesAction(companyId: string): Promise<{ succe
     const user = await currentUser(); await connectDB();
     const member = await membershipFor(companyId, user.id);
     const rows = await CompanyPeriod.find({ company_id: objectId(companyId) }, { closing_accounts: 0, opening_balances: 0 }).sort({ end_day: -1 }).lean<LeanCompanyPage[]>();
-    return { success: true, current: { name: rows[0]?.next_name ?? null, startDay: rows[0]?.end_day ?? null }, pages: rows.map(pageSummary), canManage: canManageCompanyFinance(member.role as CompanyRole) };
+    const currentName = rows.length ? (rows[0].next_name ?? null) : (await getCurrentCompanyPage(objectId(companyId))).name;
+    return { success: true, current: { name: currentName, startDay: rows[0]?.end_day ?? null }, pages: rows.map(pageSummary), canManage: canManageCompanyFinance(member.role as CompanyRole) };
   } catch (error) { return { success: false, error: error instanceof Error ? error.message : 'Sayfalar alınamadı.' }; }
 }
 
@@ -403,12 +405,72 @@ export async function renameCompanyPageAction(companyId: string, pageId: string,
     const cid = objectId(companyId);
     if (pageId === 'current') {
       const page = await getCurrentCompanyPage(cid);
-      if (!page.id) return { success: false, error: 'Önce bir sayfa arşivlenmeli.' };
-      await CompanyPeriod.updateOne({ _id: page.id, company_id: cid }, { $set: { next_name: clean } });
+      if (page.id) await CompanyPeriod.updateOne({ _id: page.id, company_id: cid }, { $set: { next_name: clean } });
+      else await Company.updateOne({ _id: cid }, { $set: { current_page_name: clean } });
     } else {
       const res = await CompanyPeriod.updateOne({ _id: objectId(pageId), company_id: cid }, { $set: { name: clean } });
       if (res.matchedCount === 0) return { success: false, error: 'Sayfa bulunamadı.' };
     }
     revalidatePath('/company'); return { success: true };
   } catch (error) { return { success: false, error: error instanceof Error ? error.message : 'Ad değiştirilemedi.' }; }
+}
+
+/**
+ * Deletes an archived company page; the page after it takes over its days. Balances do not move:
+ * merge keeps its transactions (now in the next page) and moves the next page's opening back by their net;
+ * purge deletes them and keeps the next page's opening as it was.
+ */
+export async function deleteCompanyPageAction(companyId: string, pageId: string, modeInput: PageDeleteMode): Promise<{ success: boolean; deleted?: number; error?: string }> {
+  try {
+    const user = await currentUser(); await connectDB();
+    const member = await membershipFor(companyId, user.id);
+    if (!canManageCompanyFinance(member.role as CompanyRole)) throw new Error('Bu işlem için yetkiniz yok.');
+    const mode = parsePageDeleteMode(modeInput);
+    const cid = objectId(companyId);
+    const page = await CompanyPeriod.findOne({ _id: objectId(pageId), company_id: cid })
+      .lean<{ _id: mongoose.Types.ObjectId; start_day: string | null; end_day: string; next_name?: string | null; opening_balances?: { account_id: string; balance: number }[] } | null>();
+    if (!page) return { success: false, error: 'Sayfa bulunamadı.' };
+
+    const [prev, next] = await Promise.all([
+      CompanyPeriod.findOne({ company_id: cid, end_day: { $lt: page.end_day } }, { _id: 1 }).sort({ end_day: -1 }).lean<{ _id: mongoose.Types.ObjectId } | null>(),
+      CompanyPeriod.findOne({ company_id: cid, end_day: { $gt: page.end_day } }, { _id: 1, end_day: 1 }).sort({ end_day: 1 }).lean<{ _id: mongoose.Types.ObjectId; end_day: string } | null>(),
+    ]);
+
+    const pageTxs = await CompanyTransaction.find({ company_id: cid, ...dayWindow(page.start_day, page.end_day) }, { type: 1, amount: 1, account_id: 1 }).lean();
+    const openings = openingsAfterPageDelete(
+      mode,
+      page.opening_balances || [],
+      pageTxs.map((t) => ({ type: t.type, amount: numberValue(t.amount), accountId: t.account_id.toString() })),
+    );
+
+    let deleted = 0;
+    if (mode === 'purge') {
+      deleted = (await CompanyTransaction.deleteMany({ company_id: cid, ...dayWindow(page.start_day, page.end_day) })).deletedCount ?? 0;
+    }
+
+    // The page that follows opens from what the previous page stores, or from the accounts when there is none.
+    if (prev) {
+      await CompanyPeriod.updateOne({ _id: prev._id, company_id: cid }, { $set: { opening_balances: openings, next_name: page.next_name ?? null } });
+    } else {
+      if (!next) await Company.updateOne({ _id: cid }, { $set: { current_page_name: page.next_name ?? null } });
+      await Promise.all(openings
+        .filter((o) => mongoose.Types.ObjectId.isValid(o.account_id))
+        .map((o) => CompanyAccount.updateOne(
+          { _id: new mongoose.Types.ObjectId(o.account_id), company_id: cid },
+          { $set: { opening_balance: mongoose.Types.Decimal128.fromString(o.balance.toFixed(2)) } },
+        )));
+    }
+
+    if (next) {
+      const txs = await CompanyTransaction.find({ company_id: cid, ...dayWindow(page.start_day, next.end_day) }, { type: 1, amount: 1 }).lean();
+      let income = 0; let expense = 0;
+      for (const t of txs) { if (t.type === 'income') income += numberValue(t.amount); else expense += numberValue(t.amount); }
+      await CompanyPeriod.updateOne({ _id: next._id, company_id: cid }, {
+        $set: { start_day: page.start_day ?? null, total_income: Math.round(income * 100) / 100, total_expense: Math.round(expense * 100) / 100, transaction_count: txs.length },
+      });
+    }
+    await CompanyPeriod.deleteOne({ _id: page._id, company_id: cid });
+
+    revalidatePath('/company'); return { success: true, deleted };
+  } catch (error) { return { success: false, error: error instanceof Error ? error.message : 'Sayfa silinemedi.' }; }
 }

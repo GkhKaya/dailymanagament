@@ -11,9 +11,10 @@ import { FinancePeriod } from "@/models/FinancePeriod";
 import { AccountType } from "@/models/Enums";
 import { getCreditCardDebt } from "@/lib/finance-rules";
 import { summarizeTransactions } from "@/lib/finance-period-rules";
-import { getCurrentPeriodForUser } from "@/lib/finance-period-store";
+import { getCurrentPeriodForUser, getStandalonePageName, setStandalonePageName } from "@/lib/finance-period-store";
 import { Subscription } from "@/models/Subscription";
 import { Installment } from "@/models/Installment";
+import { parsePageDeleteMode, type PageDeleteMode } from "@/lib/page-delete-rules";
 
 async function getUserId() {
   const session = await auth.api.getSession({ headers: await headers() });
@@ -80,7 +81,8 @@ export async function listFinancePeriodsAction(): Promise<{ success: boolean; cu
     const userId = await getUserId();
     const rows = await FinancePeriod.find({ user_id: userId }, { closing_accounts: 0 }).sort({ ended_at: -1 }).lean<LeanPeriod[]>();
     const periods = rows.map(toSummary);
-    return { success: true, currentStartedAt: periods[0]?.endedAt ?? null, currentName: rows[0]?.next_name ?? null, periods };
+    const currentName = rows.length ? (rows[0].next_name ?? null) : await getStandalonePageName(userId, 'finance');
+    return { success: true, currentStartedAt: periods[0]?.endedAt ?? null, currentName, periods };
   } catch (e: unknown) {
     console.error(e);
     return { success: false, currentStartedAt: null, currentName: null, periods: [], error: (e as Error).message };
@@ -132,8 +134,8 @@ export async function renameFinancePeriodAction(id: string, name: string): Promi
     if (!clean) return { success: false, error: 'Sayfa adı gerekli.' };
     if (id === 'current') {
       const current = await getCurrentPeriodForUser(userId);
-      if (!current.id) return { success: false, error: 'Önce bir sayfa arşivlenmeli.' };
-      await FinancePeriod.updateOne({ _id: current.id, user_id: userId }, { $set: { next_name: clean } });
+      if (current.id) await FinancePeriod.updateOne({ _id: current.id, user_id: userId }, { $set: { next_name: clean } });
+      else await setStandalonePageName(userId, 'finance', clean);
     } else {
       if (!mongoose.Types.ObjectId.isValid(id)) return { success: false, error: 'Sayfa bulunamadı.' };
       const res = await FinancePeriod.updateOne({ _id: new mongoose.Types.ObjectId(id), user_id: userId }, { $set: { name: clean } });
@@ -287,6 +289,66 @@ export async function completePageSetupAction(): Promise<{ success: boolean; err
     revalidatePath('/dashboard');
     return { success: true };
   } catch (e: unknown) {
+    return { success: false, error: (e as Error).message };
+  }
+}
+
+/**
+ * Deletes an archived page. The page after it (archived, or the current one) takes over its dates.
+ * merge: its transactions stay and now belong to that next page. purge: they are deleted with it.
+ * Account balances are not touched in either case: they live on the accounts, not on the pages.
+ */
+export async function deleteFinancePeriodAction(id: string, modeInput: PageDeleteMode): Promise<{ success: boolean; deleted?: number; error?: string }> {
+  try {
+    await connectDB();
+    const userId = await getUserId();
+    if (!mongoose.Types.ObjectId.isValid(id)) return { success: false, error: 'Sayfa bulunamadı.' };
+    const mode = parsePageDeleteMode(modeInput);
+    const page = await FinancePeriod.findOne({ _id: new mongoose.Types.ObjectId(id), user_id: userId })
+      .lean<{ _id: mongoose.Types.ObjectId; started_at: Date | null; ended_at: Date; next_name?: string | null; setup_pending?: boolean } | null>();
+    if (!page) return { success: false, error: 'Sayfa bulunamadı.' };
+
+    const [prev, next] = await Promise.all([
+      FinancePeriod.findOne({ user_id: userId, ended_at: { $lt: page.ended_at } }, { _id: 1 }).sort({ ended_at: -1 }).lean<{ _id: mongoose.Types.ObjectId } | null>(),
+      FinancePeriod.findOne({ user_id: userId, ended_at: { $gt: page.ended_at } }, { _id: 1, ended_at: 1 }).sort({ ended_at: 1 }).lean<{ _id: mongoose.Types.ObjectId; ended_at: Date } | null>(),
+    ]);
+    // The newest archived page also carries the current page's setup state; deleting it mid-setup would lose that.
+    if (!next && page.setup_pending === true) {
+      return { success: false, error: 'Önce şu anki sayfanın bakiyelerini girip kurulumu bitir, sonra bu sayfayı silebilirsin.' };
+    }
+
+    let deleted = 0;
+    if (mode === 'purge') {
+      const window: Record<string, Date> = { $lt: new Date(page.ended_at) };
+      if (page.started_at) window.$gte = new Date(page.started_at);
+      deleted = (await Transaction.deleteMany({ user_id: userId, date: window })).deletedCount ?? 0;
+    }
+
+    if (next) {
+      // The next archived page now starts where the deleted one started; its totals cover the wider window.
+      const window: Record<string, Date> = { $lt: new Date(next.ended_at) };
+      if (page.started_at) window.$gte = new Date(page.started_at);
+      const rows = await Transaction.find({ user_id: userId, date: window, is_deleted: { $ne: true } }, { type: 1, amount: 1 })
+        .lean<{ type: string; amount: mongoose.Types.Decimal128 }[]>();
+      const summary = summarizeTransactions(rows.map((r) => ({ type: r.type, amount: parseFloat(r.amount.toString()) })));
+      await FinancePeriod.updateOne({ _id: next._id, user_id: userId }, {
+        $set: { started_at: page.started_at ?? null, total_income: summary.income, total_expense: summary.expense, transaction_count: summary.count },
+      });
+    }
+    if (prev) {
+      const set: Record<string, unknown> = { next_name: page.next_name ?? null };
+      if (!next) set.setup_pending = false; // prev becomes the newest archived page; the current page is set up
+      await FinancePeriod.updateOne({ _id: prev._id, user_id: userId }, { $set: set });
+    } else if (!next) {
+      // The last archived page held the current page's name; keep it on the user.
+      await setStandalonePageName(userId, 'finance', page.next_name ?? null);
+    }
+    await FinancePeriod.deleteOne({ _id: page._id, user_id: userId });
+
+    revalidatePath('/dashboard');
+    return { success: true, deleted };
+  } catch (e: unknown) {
+    console.error(e);
     return { success: false, error: (e as Error).message };
   }
 }

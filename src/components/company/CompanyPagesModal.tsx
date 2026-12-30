@@ -3,13 +3,16 @@
 import { useEffect, useState } from 'react';
 import { lastPageDay, suggestPageNames } from '@/lib/page-names';
 import toast from 'react-hot-toast';
-import { Archive, ArrowLeft, BookOpen, Check, FilePlus2, Landmark, Pencil, Search, X } from 'lucide-react';
+import { Archive, ArrowLeft, BookOpen, Check, FilePlus2, Landmark, Pencil, Search, Trash2, X } from 'lucide-react';
+import { DeletePagePanel } from '@/components/ui/DeletePagePanel';
+import type { PageDeleteMode } from '@/lib/page-delete-rules';
 import {
   getCompanyPageCarryOverAction,
   getCompanyPageDetailAction,
   listCompanyPagesAction,
   renameCompanyPageAction,
   startNewCompanyPageAction,
+  deleteCompanyPageAction,
   type CompanyPageDetail,
   type CompanyPageSummary,
 } from '@/actions/company';
@@ -42,6 +45,7 @@ export function CompanyPagesModal({ companyId, formatMoney, onClose, onChanged }
   const [loadingId, setLoadingId] = useState<string | null>(null);
   const [filter, setFilter] = useState<'all' | 'income' | 'expense'>('all');
   const [query, setQuery] = useState('');
+  const [deleting, setDeleting] = useState(false);
 
   const apply = (res: Awaited<ReturnType<typeof listCompanyPagesAction>>) => {
     if (res.success) { setPages(res.pages || []); setCurrent(res.current || { name: null, startDay: null }); setCanManage(!!res.canManage); }
@@ -81,7 +85,24 @@ export function CompanyPagesModal({ companyId, formatMoney, onClose, onChanged }
     const res = await getCompanyPageDetailAction(companyId, id);
     setLoadingId(null);
     if (!res.success || !res.data) return toast.error(res.error || 'Sayfa açılamadı.');
-    setDetail(res.data); setFilter('all'); setQuery(''); setStep('detail');
+    setDetail(res.data); setFilter('all'); setQuery(''); setDeleting(false); setStep('detail');
+  };
+
+  // The page that takes over a deleted page's days: the next archived one (list is newest first), else the current.
+  const followingName = (id: string) => {
+    const i = pages.findIndex((p) => p.id === id);
+    return i > 0 ? pages[i - 1].name : (current.name || 'Güncel sayfa');
+  };
+
+  const deletePage = async (mode: PageDeleteMode) => {
+    if (!detail) return false;
+    const next = followingName(detail.id);
+    const res = await deleteCompanyPageAction(companyId, detail.id, mode);
+    if (!res.success) { toast.error(res.error || 'Sayfa silinemedi.'); return false; }
+    toast.success(mode === 'purge' ? `"${detail.name}" ve ${res.deleted ?? 0} işlem silindi.` : `"${detail.name}" silindi. İşlemleri artık "${next}" sayfasında.`);
+    setDeleting(false); setDetail(null); setStep('list'); onChanged();
+    apply(await listCompanyPagesAction(companyId));
+    return true;
   };
 
   const saveRename = async () => {
@@ -110,7 +131,12 @@ export function CompanyPagesModal({ companyId, formatMoney, onClose, onChanged }
     const maxCat = cats[0]?.[1] || 1;
     body = (
       <div className="flex flex-col gap-4">
-        <button type="button" onClick={() => { setStep('list'); setDetail(null); }} className="self-start flex items-center gap-1.5 text-sm text-white/60 hover:text-white"><ArrowLeft size={16} /> Tüm sayfalar</button>
+        <div className="flex items-center justify-between gap-2">
+          <button type="button" onClick={() => { setStep('list'); setDetail(null); setDeleting(false); }} className="flex items-center gap-1.5 text-sm text-white/60 hover:text-white"><ArrowLeft size={16} /> Tüm sayfalar</button>
+          {canManage && !deleting && (
+            <button type="button" onClick={() => setDeleting(true)} className="min-h-9 flex items-center gap-1.5 px-3 rounded-full text-xs font-semibold text-red-300 hover:text-red-200 hover:bg-red-500/10"><Trash2 size={14} /> Sayfayı sil</button>
+          )}
+        </div>
         <div>
           {renaming?.id === detail.id ? renameBox(detail.id) : (
             <button type="button" disabled={!canManage} onClick={() => setRenaming({ id: detail.id, value: detail.name })} className="flex items-center gap-2 text-left group">
@@ -119,6 +145,18 @@ export function CompanyPagesModal({ companyId, formatMoney, onClose, onChanged }
           )}
           <p className="mt-1 text-xs text-white/50">{detail.startDay ? fmtDay(detail.startDay) : 'Başlangıç'} – {fmtDay(lastPageDay(detail.endDay))} · Arşiv, sadece görüntüleme{detail.nextName ? ` · Sonraki sayfa: "${detail.nextName}"` : ''}</p>
         </div>
+        {deleting && canManage && (
+          <DeletePagePanel
+            isEn={false}
+            pageName={detail.name}
+            nextName={followingName(detail.id)}
+            recordCount={detail.transactionCount}
+            recordsLabel={`${detail.transactionCount} işlem`}
+            note="Hesap bakiyeleri değişmez. Silme, şirketteki herkes için geçerli olur."
+            onCancel={() => setDeleting(false)}
+            onDelete={deletePage}
+          />
+        )}
         <div className="grid grid-cols-3 gap-2">
           <div className="rounded-xl bg-black/25 p-3"><p className="text-[10px] font-bold uppercase text-emerald-400">Gelir</p><p className="truncate text-sm font-bold text-white">{formatMoney(detail.totalIncome)}</p></div>
           <div className="rounded-xl bg-black/25 p-3"><p className="text-[10px] font-bold uppercase text-red-400">Gider</p><p className="truncate text-sm font-bold text-white">{formatMoney(detail.totalExpense)}</p></div>
@@ -213,7 +251,7 @@ export function CompanyPagesModal({ companyId, formatMoney, onClose, onChanged }
             {renaming?.id === 'current' ? renameBox('current') : (
               <div className="flex items-center gap-2">
                 <p className="truncate text-lg font-bold text-white">{current.name || 'Güncel sayfa'}</p>
-                {canManage && current.startDay && <button type="button" onClick={() => setRenaming({ id: 'current', value: current.name || '' })} aria-label="Güncel sayfanın adını değiştir" className="flex min-h-9 min-w-9 items-center justify-center rounded-full text-white/50 hover:bg-white/10 hover:text-white"><Pencil size={14} /></button>}
+                {canManage && <button type="button" onClick={() => setRenaming({ id: 'current', value: current.name || '' })} aria-label="Güncel sayfanın adını değiştir" className="flex min-h-9 min-w-9 items-center justify-center rounded-full text-white/50 hover:bg-white/10 hover:text-white"><Pencil size={14} /></button>}
               </div>
             )}
             <p className="text-xs text-white/50">{!loaded ? '…' : current.startDay ? `${fmtDay(current.startDay)} tarihinden beri` : 'Şirketin açıldığından beri tüm kayıtlar'}</p>

@@ -1,4 +1,5 @@
 import { FinancePeriod } from "@/models/FinancePeriod";
+import { User } from "@/models/User";
 import { currentPeriodStart, needsPageSetup } from "@/lib/finance-period-rules";
 
 /**
@@ -14,9 +15,18 @@ export async function getCurrentPeriodStartForUser(userId: string): Promise<Date
 export async function getCurrentPeriodForUser(userId: string): Promise<{ id: string | null; startedAt: Date | null; name: string | null }> {
   const latest = await FinancePeriod.findOne({ user_id: userId }, { ended_at: 1, next_name: 1 }).sort({ ended_at: -1 })
     .lean<{ _id: unknown; ended_at: Date; next_name?: string | null } | null>();
-  return latest
-    ? { id: String(latest._id), startedAt: new Date(latest.ended_at), name: latest.next_name || null }
-    : { id: null, startedAt: null, name: null };
+  if (latest) return { id: String(latest._id), startedAt: new Date(latest.ended_at), name: latest.next_name || null };
+  return { id: null, startedAt: null, name: await getStandalonePageName(userId, 'finance') };
+}
+
+/** The current page's name kept on the user while no archived page holds it. */
+export async function getStandalonePageName(userId: string, kind: 'finance' | 'health'): Promise<string | null> {
+  const user = await User.findById(userId, { page_names: 1 }).lean<{ page_names?: { finance?: string | null; health?: string | null } } | null>();
+  return user?.page_names?.[kind] || null;
+}
+
+export async function setStandalonePageName(userId: string, kind: 'finance' | 'health', name: string | null) {
+  await User.updateOne({ _id: userId }, { $set: { [`page_names.${kind}`]: name } });
 }
 
 /**

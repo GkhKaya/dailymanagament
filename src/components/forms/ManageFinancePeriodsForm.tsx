@@ -2,7 +2,9 @@
 
 import React, { useEffect, useMemo, useState } from 'react';
 import toast from 'react-hot-toast';
-import { ArrowLeft, Archive, BookOpen, CalendarClock, Check, CreditCard, FilePlus2, Pencil, Repeat, Search, Wallet } from 'lucide-react';
+import { ArrowLeft, Archive, BookOpen, CalendarClock, Check, CreditCard, FilePlus2, Pencil, Repeat, Search, Trash2, Wallet } from 'lucide-react';
+import { DeletePagePanel } from '../ui/DeletePagePanel';
+import type { PageDeleteMode } from '@/lib/page-delete-rules';
 import { useTranslation } from '@/hooks/useTranslation';
 import { formatCurrency } from '@/lib/i18n';
 import { LoadingSpinner } from '../ui/LoadingSpinner';
@@ -16,6 +18,7 @@ import {
   getCarryOverOptionsAction,
   renameFinancePeriodAction,
   startNewFinancePeriodAction,
+  deleteFinancePeriodAction,
   type CarryOverOptions,
   type FinancePeriodSummary,
   type FinancePeriodDetail,
@@ -33,9 +36,11 @@ const inputClass = "w-full bg-[rgba(255,255,255,0.03)] border border-[rgba(255,2
 export function ManageFinancePeriodsForm({
   onClose,
   onStarted,
+  onChanged,
 }: {
   onClose: () => void;
   onStarted: (needsBalances: boolean) => void; // a new page was opened; true when some balances were reset
+  onChanged?: () => void; // a page was deleted; the wallet may now show other records
 }) {
   const { locale, isAbroad } = useTranslation();
   const isEn = isAbroad || locale === 'en';
@@ -62,6 +67,7 @@ export function ManageFinancePeriodsForm({
   const [loadingDetailId, setLoadingDetailId] = useState<string | null>(null);
   const [txFilter, setTxFilter] = useState<'all' | 'income' | 'expense'>('all');
   const [query, setQuery] = useState('');
+  const [deleting, setDeleting] = useState(false);
 
   const load = React.useCallback(async () => {
     const res = await listFinancePeriodsAction();
@@ -102,7 +108,33 @@ export function ManageFinancePeriodsForm({
     setDetail(res.data);
     setTxFilter('all');
     setQuery('');
+    setDeleting(false);
     setStep('detail');
+  };
+
+  // The page that takes over a deleted page's dates: the next archived one (list is newest first), else the current.
+  const followingName = (id: string) => {
+    const i = periods.findIndex((p) => p.id === id);
+    return i > 0 ? periods[i - 1].name : (currentName || (isEn ? 'Current page' : 'Güncel sayfa'));
+  };
+
+  const deletePage = async (mode: PageDeleteMode) => {
+    if (!detail) return false;
+    const next = followingName(detail.id);
+    const res = await deleteFinancePeriodAction(detail.id, mode);
+    if (!res.success) {
+      toast.error(res.error || (isEn ? 'Could not delete the page.' : 'Sayfa silinemedi.'));
+      return false;
+    }
+    toast.success(mode === 'purge'
+      ? (isEn ? `"${detail.name}" and ${res.deleted ?? 0} transaction(s) deleted.` : `"${detail.name}" ve ${res.deleted ?? 0} işlem silindi.`)
+      : (isEn ? `"${detail.name}" deleted. Its transactions are now in "${next}".` : `"${detail.name}" silindi. İşlemleri artık "${next}" sayfasında.`));
+    setDeleting(false);
+    setDetail(null);
+    setStep('list');
+    await load();
+    onChanged?.();
+    return true;
   };
 
   const openConfirm = async () => {
@@ -180,9 +212,16 @@ export function ManageFinancePeriodsForm({
 
     return (
       <div className="flex flex-col gap-5 animate-fade-in">
-        <button type="button" onClick={() => { setStep('list'); setDetail(null); }} className="self-start flex items-center gap-1.5 text-sm text-[var(--on-surface-variant)] hover:text-white cursor-pointer">
-          <ArrowLeft size={16} /> {isEn ? 'All pages' : 'Tüm sayfalar'}
-        </button>
+        <div className="flex items-center justify-between gap-2">
+          <button type="button" onClick={() => { setStep('list'); setDetail(null); setDeleting(false); }} className="flex items-center gap-1.5 text-sm text-[var(--on-surface-variant)] hover:text-white cursor-pointer">
+            <ArrowLeft size={16} /> {isEn ? 'All pages' : 'Tüm sayfalar'}
+          </button>
+          {!deleting && (
+            <button type="button" onClick={() => setDeleting(true)} className="min-h-9 flex items-center gap-1.5 px-3 rounded-full text-xs font-semibold text-red-300 hover:text-red-200 hover:bg-red-500/10 cursor-pointer">
+              <Trash2 size={14} /> {isEn ? 'Delete page' : 'Sayfayı sil'}
+            </button>
+          )}
+        </div>
 
         <div>
           {renaming?.id === detail.id ? (
@@ -211,6 +250,19 @@ export function ManageFinancePeriodsForm({
             </p>
           )}
         </div>
+
+        {deleting && (
+          <DeletePagePanel
+            isEn={isEn}
+            pageName={detail.name}
+            nextName={followingName(detail.id)}
+            recordCount={detail.transactionCount}
+            recordsLabel={isEn ? `${detail.transactionCount} transaction(s)` : `${detail.transactionCount} işlem`}
+            note={isEn ? 'Account balances do not change.' : 'Hesap bakiyeleri değişmez.'}
+            onCancel={() => setDeleting(false)}
+            onDelete={deletePage}
+          />
+        )}
 
         <div className="grid grid-cols-2 gap-2">
           <div className="glass-card p-3 flex flex-col gap-1 min-w-0">
@@ -440,9 +492,7 @@ export function ManageFinancePeriodsForm({
           ) : (
             <div className="flex items-center gap-2">
               <p className="text-lg font-bold text-white truncate">{currentName || (isEn ? 'Current page' : 'Güncel sayfa')}</p>
-              {currentStartedAt && (
-                <button type="button" onClick={() => setRenaming({ id: 'current', value: currentName || '' })} aria-label={isEn ? 'Rename current page' : 'Güncel sayfanın adını değiştir'} className="min-h-9 min-w-9 flex items-center justify-center rounded-full text-[var(--on-surface-variant)] hover:text-white hover:bg-white/10 cursor-pointer"><Pencil size={14} /></button>
-              )}
+              <button type="button" onClick={() => setRenaming({ id: 'current', value: currentName || '' })} aria-label={isEn ? 'Rename current page' : 'Güncel sayfanın adını değiştir'} className="min-h-9 min-w-9 flex items-center justify-center rounded-full text-[var(--on-surface-variant)] hover:text-white hover:bg-white/10 cursor-pointer"><Pencil size={14} /></button>
             </div>
           )}
           <p className="text-xs text-[var(--on-surface-variant)] mt-0.5">
