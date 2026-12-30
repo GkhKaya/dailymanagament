@@ -13,6 +13,7 @@ import { HealthSection } from "@/components/dashboard/HealthSection";
 import { FinanceSection } from "@/components/dashboard/FinanceSection";
 import { DailyHabitsTracker } from "@/components/dashboard/DailyHabitsTracker";
 import { MoodJournalCard } from "@/components/dashboard/MoodJournalCard";
+import { OverviewDateBar } from "@/components/dashboard/OverviewDateBar";
 import { WeeklySummaryCard } from "@/components/dashboard/WeeklySummaryCard";
 import { PomodoroCard } from "@/components/dashboard/PomodoroCard";
 import { FABMenu } from "@/components/dashboard/FABMenu";
@@ -30,7 +31,7 @@ import { DashboardSheetManager } from "@/components/dashboard/DashboardSheetMana
 
 export function DashboardView() {
   const router = useRouter();
-  const { mode, setMode, currentDate, handlePrevDay, handleNextDay, handleAddBmr, healthData, financeData, isLoadingHealth, isLoadingFinance, refreshData } = useDashboardViewModel();
+  const { mode, setMode, currentDate, handlePrevDay, handleNextDay, goToDate, handleAddBmr, healthData, financeData, isLoadingHealth, isLoadingFinance, refreshData } = useDashboardViewModel();
   const { t, locale, isAbroad: userAbroad } = useTranslation();
   const isEn = userAbroad || locale === 'en';
   
@@ -271,6 +272,7 @@ export function DashboardView() {
 
           {mode === 'overview' && (
             <div className="flex flex-col gap-6 w-full max-w-[1920px] mx-auto animate-fade-in">
+              <OverviewDateBar currentDate={currentDate} onPrev={handlePrevDay} onNext={handleNextDay} onPick={goToDate} isEn={isEn} />
               {/* Split Screen for Overview + Right Sidebar Tracker */}
               <div className="flex flex-col xl:flex-row gap-5 2xl:gap-7 w-full items-start">
                 <div className="flex-1 min-w-0 w-full relative">

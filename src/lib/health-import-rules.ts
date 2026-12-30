@@ -38,7 +38,8 @@ export function parseHealthImport(body: unknown, today: string): { ok: true; val
     if (sleepMinutes > 0) value.sleepMinutes = Math.round(sleepMinutes);
   }
   const weight = num(b.weight_kg);
-  if (weight !== undefined) {
+  // A Shortcut sends 0 when there was no weigh-in that day; treat it as "not sent", like steps and sleep.
+  if (weight !== undefined && weight !== 0) {
     if (weight < 20 || weight > 400) return { ok: false, error: 'weight_kg 20 ile 400 arasında olmalı.' };
     value.weightKg = Math.round(weight * 10) / 10;
   }

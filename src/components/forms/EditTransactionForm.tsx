@@ -157,7 +157,7 @@ export function EditTransactionForm({ transaction, categories, accounts, onClose
             value={accountId}
             onChange={setAccountId}
             placeholder={isEn ? "Select account..." : "Hesap seçiniz..."}
-            options={accounts.map(acc => ({ value: acc.id, label: acc.name }))}
+            options={accounts.filter(acc => acc.type !== 'gold').map(acc => ({ value: acc.id, label: acc.name }))}
           />
         </div>
 

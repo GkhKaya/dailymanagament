@@ -20,6 +20,8 @@ import { placeInCurrentPeriod } from "@/lib/finance-period-rules";
 import { getCurrentPeriodStartForUser } from "@/lib/finance-period-store";
 import { nextBillingDay, trDayStart } from "@/lib/subscription-schedule";
 import { trDay } from "@/lib/weekly-summary";
+import { getGramGoldPrice } from "@/lib/gold-price";
+import { goldValue, parseGrams } from "@/lib/gold-price-rules";
 
 // Helper to check session
 async function getUserId() {
@@ -31,16 +33,29 @@ async function getUserId() {
 }
 
 // ── ACCOUNTS ──
-export async function addAccountAction(data: { name: string; type: any; balance: number; credit_card_details?: any }) {
+export async function addAccountAction(data: { name: string; type: any; balance: number; credit_card_details?: any; include_in_total_balance?: boolean; gold_grams?: number | string }) {
   try {
     await connectDB();
     const userId = await getUserId();
-    
+
+    let balance = Number(data.balance) || 0;
+    let goldGrams: number | undefined;
+    if (data.type === 'gold') {
+      const grams = parseGrams(data.gold_grams);
+      if (grams === null) return { success: false, error: 'Altın miktarını gram olarak gir (ör. 12,5).' };
+      const quote = await getGramGoldPrice();
+      if (!quote) return { success: false, error: 'Güncel altın fiyatı alınamadı, biraz sonra tekrar dene.' };
+      goldGrams = grams;
+      balance = goldValue(grams, quote.price);
+    }
+
     const acc = await Account.create({
       user_id: userId,
       name: data.name,
       type: data.type as any,
-      balance: mongoose.Types.Decimal128.fromString(data.balance.toString()),
+      balance: mongoose.Types.Decimal128.fromString(balance.toString()),
+      include_in_total_balance: data.include_in_total_balance !== false,
+      ...(goldGrams !== undefined ? { gold_grams: goldGrams } : {}),
       credit_card_details: data.credit_card_details ? {
         total_limit: mongoose.Types.Decimal128.fromString(data.credit_card_details.total_limit.toString()),
         current_debt: mongoose.Types.Decimal128.fromString(data.credit_card_details.current_debt.toString()),
@@ -61,6 +76,9 @@ export async function updateAccountAction(id: string, data: {
   name: string;
   balance: number;
   credit_card_details?: { total_limit: number; current_debt: number; statement_day: number; payment_due_day: number };
+  include_in_total_balance?: boolean;
+  /** Gold accounts: the grams now held. The balance is recomputed from it. */
+  gold_grams?: number | string;
   // When set, the balance/debt difference is also recorded as an income or expense transaction.
   recordDifference?: { type: 'income' | 'expense'; category_id?: string; description?: string };
 }) {
@@ -74,6 +92,22 @@ export async function updateAccountAction(id: string, data: {
     }
 
     account.name = data.name;
+    if (typeof data.include_in_total_balance === 'boolean') account.include_in_total_balance = data.include_in_total_balance;
+
+    if (account.type === 'gold') {
+      const grams = parseGrams(data.gold_grams);
+      if (grams === null) return { success: false, error: 'Altın miktarını gram olarak gir (ör. 12,5).' };
+      const quote = await getGramGoldPrice();
+      const oldGrams = Number(account.gold_grams) || 0;
+      const oldBalance = parseFloat(account.balance.toString());
+      // Without a fresh price, scale the last value so the account still follows the new grams.
+      const balance = quote ? goldValue(grams, quote.price) : oldGrams > 0 ? Math.round(oldBalance / oldGrams * grams * 100) / 100 : oldBalance;
+      account.gold_grams = grams;
+      account.balance = mongoose.Types.Decimal128.fromString(balance.toString());
+      await account.save();
+      revalidatePath('/dashboard');
+      return { success: true, recordedAmount: 0, previousValue: oldBalance };
+    }
 
     const isCreditCard = account.type === 'credit_card' && !!account.credit_card_details;
     const previousValue = isCreditCard
@@ -211,6 +245,7 @@ export async function transferAccountsAction(data: {
     ]);
 
     if (!source || !target) return { success: false, error: 'Kaynak veya hedef hesap bulunamadı.' };
+    if (source.type === 'gold' || target.type === 'gold') return { success: false, error: 'Altın hesabına işlem girilmez; altın alıp sattığında hesabın gramını güncelle.' };
     const validation = validateTransfer(
       { id: source._id.toString(), type: source.type, balance: parseFloat(source.balance.toString()) },
       { id: target._id.toString(), type: target.type, balance: parseFloat(target.balance.toString()) },
@@ -263,6 +298,7 @@ export async function addTransactionAction(data: { type: any; amount: number; da
     
     const account = await Account.findOne({ _id: new mongoose.Types.ObjectId(data.account_id) as any, user_id: userId as any });
     if (!account) return { success: false, error: 'Hesap bulunamadı.' };
+    if (account.type === 'gold') return { success: false, error: 'Altın hesabına işlem girilmez; altın alıp sattığında hesabın gramını güncelle.' };
 
     const effect = applyTransactionEffect({
       type: account.type,
@@ -416,6 +452,9 @@ export async function updateTransactionAction(id: string, data: { type: any; amo
     }
     if (txn.type === TransactionType.DEBT_PAYMENT || txn.type === TransactionType.CREDIT_CARD_PAYMENT) {
       return { success: false, error: 'Bu işlem borç/kart ekranından yönetilir; burada yalnızca silinebilir.' };
+    }
+    if (mongoose.Types.ObjectId.isValid(data.account_id) && await Account.exists({ _id: new mongoose.Types.ObjectId(data.account_id), user_id: userId, type: 'gold' })) {
+      return { success: false, error: 'Altın hesabına işlem girilmez; altın alıp sattığında hesabın gramını güncelle.' };
     }
 
     const updatePeriodStart = await getCurrentPeriodStartForUser(userId);
@@ -763,4 +802,10 @@ export async function deleteDebtAction(id: string) {
     const err = e as Error;
     return { success: false, error: err.message };
   }
+}
+
+/** Today's gram gold price, for the gold account forms' live TL preview. */
+export async function getGoldPriceAction(): Promise<{ success: boolean; price?: number; at?: string }> {
+  const quote = await getGramGoldPrice();
+  return quote ? { success: true, price: quote.price, at: quote.at.toISOString() } : { success: false };
 }

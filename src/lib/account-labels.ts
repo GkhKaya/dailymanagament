@@ -7,6 +7,7 @@ export function accountTypeLabel(type: string | undefined, isEn: boolean): strin
     case 'bank': return isEn ? 'Bank account' : 'Banka hesabı';
     case 'credit_card':
     case 'credit': return isEn ? 'Credit card' : 'Kredi kartı';
+    case 'gold': return isEn ? 'Gold' : 'Altın';
     default: return type || '';
   }
 }

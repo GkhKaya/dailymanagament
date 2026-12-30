@@ -62,6 +62,8 @@ export interface AccountInfo {
   balance: number;
   type: AccountType;
   include_in_total_balance?: boolean;
+  /** Gold accounts: grams held and the gram price the balance was computed with. */
+  gold?: { grams: number; price: number | null };
   credit_card_details?: {
     total_limit: number;
     current_debt: number;

@@ -1,5 +1,5 @@
 import React from 'react';
-import { Wallet, CreditCard, Building2, Plus, Edit2, ArrowRightLeft } from 'lucide-react';
+import { Wallet, CreditCard, Building2, Plus, Edit2, ArrowRightLeft, Coins } from 'lucide-react';
 import { useTranslation } from '@/hooks/useTranslation';
 import { formatCurrency } from '@/lib/i18n';
 import { accountTypeLabel } from '@/lib/account-labels';
@@ -12,6 +12,7 @@ const AccountIcon = ({ type }: { type: string }) => {
     case "bank":
     case "bank_account":
     case "debit_card": return <Building2 size={18} />;
+    case "gold": return <Coins size={18} />;
     default: return <Wallet size={18} />;
   }
 };
@@ -27,7 +28,7 @@ export function ManageAccountsForm({
   onOpenAdd: () => void,
   onOpenTransfer?: () => void,
   onOpenEdit: (id: string) => void,
-  accounts: { id: string; name: string; balance: number; type: string }[] 
+  accounts: { id: string; name: string; balance: number; type: string; include_in_total_balance?: boolean; gold?: { grams: number; price: number | null } }[] 
 }) {
   const { locale, isAbroad } = useTranslation();
   const isEn = isAbroad || locale === 'en';
@@ -68,7 +69,11 @@ export function ManageAccountsForm({
                 </div>
                 <span className="min-w-0">
                   <span className="block truncate text-sm font-medium sm:text-body text-white">{acc.name}</span>
-                  <span className="block text-[11px] text-[var(--on-surface-variant)]">{accountTypeLabel(acc.type, isEn)}</span>
+                  <span className="block truncate text-[11px] text-[var(--on-surface-variant)]">
+                    {accountTypeLabel(acc.type, isEn)}
+                    {acc.gold && ` · ${acc.gold.grams.toLocaleString(isEn ? 'en-US' : 'tr-TR', { maximumFractionDigits: 3 })} g`}
+                    {acc.include_in_total_balance === false && ` · ${isEn ? 'not in total' : 'toplamda yok'}`}
+                  </span>
                 </span>
               </div>
               <div className="flex shrink-0 items-center gap-2 sm:gap-3">

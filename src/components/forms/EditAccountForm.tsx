@@ -5,10 +5,11 @@ import { LoadingSpinner } from '../ui/LoadingSpinner';
 import { useTranslation } from '@/hooks/useTranslation';
 import { getCurrencySymbol } from '@/lib/i18n';
 import { ManageInstallmentsForm } from './ManageInstallmentsForm';
+import { GoldGramsField, IncludeInTotalToggle } from './AccountExtras';
 
 type AccountOption = { id: string; name: string; balance: number; type: string };
 type CreditCardDetails = { total_limit: number; current_debt: number; statement_day: number; payment_due_day: number };
-type EditableAccount = AccountOption & { include_in_total_balance?: boolean; credit_card_details?: CreditCardDetails };
+type EditableAccount = AccountOption & { include_in_total_balance?: boolean; gold?: { grams: number; price: number | null }; credit_card_details?: CreditCardDetails };
 
 export function EditAccountForm({ onSuccess, initialData, accounts = [] }: { onSuccess?: () => void, initialData?: EditableAccount, accounts?: AccountOption[] }) {
   const { locale, isAbroad } = useTranslation();
@@ -18,6 +19,8 @@ export function EditAccountForm({ onSuccess, initialData, accounts = [] }: { onS
   const {
     accountName, setAccountName,
     accountType, setAccountType,
+    isGoldAccount, goldGrams, setGoldGrams,
+    includeInTotal, setIncludeInTotal,
     balance, setBalance,
     creditLimit, setCreditLimit,
     creditDebt, setCreditDebt,
@@ -55,6 +58,7 @@ export function EditAccountForm({ onSuccess, initialData, accounts = [] }: { onS
         </div>
 
         {/* Hesap Tipi */}
+        {!isGoldAccount && (
         <div className="flex flex-col gap-2">
           <label className="text-caption text-[var(--on-surface-variant)] uppercase tracking-wider">
             {isEn ? 'Account Type' : 'Hesap Tipi'}
@@ -86,9 +90,12 @@ export function EditAccountForm({ onSuccess, initialData, accounts = [] }: { onS
             </button>
           </div>
         </div>
+        )}
 
         {/* Dynamic Fields */}
-        {isCreditCard ? (
+        {isGoldAccount ? (
+          <GoldGramsField grams={goldGrams} onChange={setGoldGrams} isEn={isEn} />
+        ) : isCreditCard ? (
           <div className="flex flex-col gap-4 animate-fade-in">
             <div className="grid grid-cols-2 gap-4">
               {/* Kart Limiti */}
@@ -278,6 +285,8 @@ export function EditAccountForm({ onSuccess, initialData, accounts = [] }: { onS
             </button>
           </section>
         )}
+
+        <IncludeInTotalToggle checked={includeInTotal} onChange={setIncludeInTotal} isEn={isEn} />
       </div>
 
       {isCreditCard && initialData?.id && (

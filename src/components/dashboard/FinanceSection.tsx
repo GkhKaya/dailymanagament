@@ -4,7 +4,7 @@ import { trDay } from '@/lib/weekly-summary';
 import { CashflowForecastCard } from '@/components/dashboard/CashflowForecastCard';
 import { accountTypeLabel } from '@/lib/account-labels';
 import { FinanceDataDTO } from "@/models/DashboardTypes";
-import { Plus, Home, ShoppingCart, DollarSign, Wifi, CreditCard, Wallet, Activity, Tag, Repeat, Download, ArrowRightLeft, CalendarClock, BookOpen } from "lucide-react";
+import { Plus, Home, ShoppingCart, DollarSign, Wifi, CreditCard, Wallet, Activity, Tag, Repeat, Download, ArrowRightLeft, CalendarClock, BookOpen, Coins } from "lucide-react";
 import { ExportPdfModal } from "@/components/ui/ExportPdfModal";
 import { useTranslation } from "@/hooks/useTranslation";
 import { formatCurrency } from "@/lib/i18n";
@@ -214,11 +214,15 @@ export function FinanceSection({ data, isOverview = true, onOpenSheet, onShowAna
                   >
                     <div className="flex items-center gap-2.5 min-w-0">
                       <div className="w-8 h-8 rounded-lg bg-[var(--primary)]/10 text-[var(--primary)] flex items-center justify-center shrink-0">
-                        {acc.type === 'credit_card' ? <CreditCard size={15} /> : <Wallet size={15} />}
+                        {acc.type === 'credit_card' ? <CreditCard size={15} /> : acc.type === 'gold' ? <Coins size={15} /> : <Wallet size={15} />}
                       </div>
                       <div className="min-w-0">
                         <p className="text-xs font-bold text-white truncate">{acc.name}</p>
-                        <p className="text-[10px] text-[var(--on-surface-variant)]">{accountTypeLabel(acc.type, isEn)}</p>
+                        <p className="text-[10px] text-[var(--on-surface-variant)] truncate">
+                          {accountTypeLabel(acc.type, isEn)}
+                          {acc.gold && ` · ${acc.gold.grams.toLocaleString(isEn ? 'en-US' : 'tr-TR', { maximumFractionDigits: 3 })} g`}
+                          {acc.include_in_total_balance === false && ` · ${isEn ? 'not in total' : 'toplamda yok'}`}
+                        </p>
                       </div>
                     </div>
                     <span className="text-xs font-bold text-white shrink-0 ml-2 whitespace-nowrap">{fmt(acc.balance)}</span>

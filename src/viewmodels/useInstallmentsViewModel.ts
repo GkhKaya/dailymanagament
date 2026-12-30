@@ -14,7 +14,7 @@ export function useInstallmentsViewModel(accounts: AccountOption[], onChanged?: 
   const { locale, isAbroad } = useTranslation();
   const isEn = isAbroad || locale === 'en';
 
-  const defaultAccount = accountId || accounts.find(a => a.type === 'credit_card')?.id || accounts[0]?.id || '';
+  const defaultAccount = accountId || accounts.find(a => a.type === 'credit_card')?.id || accounts.find(a => a.type !== 'gold')?.id || '';
 
   const [installments, setInstallments] = useState<InstallmentDTO[]>([]);
   const [isLoadingList, setIsLoadingList] = useState(true);

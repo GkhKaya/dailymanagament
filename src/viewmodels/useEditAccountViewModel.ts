@@ -5,13 +5,16 @@ import { updateAccountAction, deleteAccountAction, payCreditCardDebtAction, getC
 export type DifferenceCategory = { id: string; name: string; type: 'income' | 'expense' };
 import { useTranslation } from '@/hooks/useTranslation';
 
-export function useEditAccountViewModel(initialData: { id: string, name: string, balance: number, type: string, include_in_total_balance?: boolean, credit_card_details?: any } | undefined, onSuccess?: () => void) {
+export function useEditAccountViewModel(initialData: { id: string, name: string, balance: number, type: string, include_in_total_balance?: boolean, gold?: { grams: number; price: number | null }, credit_card_details?: any } | undefined, onSuccess?: () => void) {
   const { locale, isAbroad } = useTranslation();
   const isEn = isAbroad || locale === 'en';
 
   const [accountName, setAccountName] = useState(initialData?.name || '');
   const initialType = initialData?.type === 'credit_card' ? 'credit' : initialData?.type === 'bank_account' ? 'bank' : initialData?.type || 'bank';
-  const [accountType, setAccountType] = useState<'bank' | 'credit' | 'cash'>(initialType as 'bank' | 'credit' | 'cash');
+  const [accountType, setAccountType] = useState<'bank' | 'credit' | 'cash' | 'gold'>(initialType as 'bank' | 'credit' | 'cash' | 'gold');
+  const isGoldAccount = initialData?.type === 'gold';
+  const [goldGrams, setGoldGrams] = useState(initialData?.gold?.grams ? String(initialData.gold.grams).replace('.', isEn ? '.' : ',') : '');
+  const [includeInTotal, setIncludeInTotal] = useState(initialData?.include_in_total_balance !== false);
   
   // Note: credit limit/debt/cut-off dates could be extracted if they exist
   const [balance, setBalance] = useState(initialData?.balance?.toString() || '0');
@@ -54,7 +57,8 @@ export function useEditAccountViewModel(initialData: { id: string, name: string,
     ? (rawDelta > 0 ? 'expense' : 'income')
     : (rawDelta < 0 ? 'expense' : 'income');
   const differenceType = differenceTypeOverride ?? suggestedDifferenceType;
-  const hasDifference = differenceAmount > 0;
+  // Gold follows the price; changing its grams is not an income or expense.
+  const hasDifference = !isGoldAccount && differenceAmount > 0;
   const differenceCategories = useMemo(() => categories.filter(c => c.type === differenceType), [categories, differenceType]);
 
   // Drop a selected category that no longer matches the chosen income/expense type.
@@ -76,6 +80,8 @@ export function useEditAccountViewModel(initialData: { id: string, name: string,
           statement_day: parseInt(cutoffDay || '1'),
           payment_due_day: parseInt(dueDay || '1')
         } : undefined,
+        include_in_total_balance: includeInTotal,
+        ...(isGoldAccount ? { gold_grams: goldGrams } : {}),
         recordDifference: hasDifference && recordDifference ? {
           type: differenceType,
           category_id: effectiveDifferenceCategoryId || undefined,
@@ -168,6 +174,8 @@ export function useEditAccountViewModel(initialData: { id: string, name: string,
   return {
     accountName, setAccountName,
     accountType, setAccountType,
+    isGoldAccount, goldGrams, setGoldGrams,
+    includeInTotal, setIncludeInTotal,
     balance, setBalance,
     creditLimit, setCreditLimit,
     creditDebt, setCreditDebt,

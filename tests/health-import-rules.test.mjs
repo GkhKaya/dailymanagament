@@ -22,3 +22,9 @@ test('rejects out-of-range values and empty payloads', () => {
   assert.equal(parseHealthImport({}, today).ok, false);
   assert.equal(parseHealthImport({ steps: 0 }, today).ok, false);
 });
+
+test('a zero weight from a Shortcut with no weigh-in today is ignored, steps still go through', () => {
+  const today = '2026-12-30';
+  assert.deepEqual(parseHealthImport({ steps: 6120, weight_kg: 0 }, today), { ok: true, value: { date: today, steps: 6120 } });
+  assert.equal(parseHealthImport({ weight_kg: 0 }, today).ok, false); // nothing to save at all
+});

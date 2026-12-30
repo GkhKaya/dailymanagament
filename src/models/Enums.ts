@@ -34,6 +34,8 @@ export enum AccountType {
   DEBIT_CARD = 'debit_card',
   BANK_ACCOUNT = 'bank_account',
   CREDIT_CARD = 'credit_card',
+  /** Gold held in grams; the TL balance follows the gram gold price. */
+  GOLD = 'gold',
 }
 
 export enum CategoryType {

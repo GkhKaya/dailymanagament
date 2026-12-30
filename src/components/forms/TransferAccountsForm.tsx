@@ -29,7 +29,7 @@ export function TransferAccountsForm({ accounts, currentDate, onSuccess, onClose
   const currencySymbol = getCurrencySymbol(locale, isAbroad);
 
   // Transfer is only eligible between non-credit-card accounts (bank, cash, savings)
-  const eligibleAccounts = useMemo(() => accounts.filter((account) => account.type !== 'credit_card'), [accounts]);
+  const eligibleAccounts = useMemo(() => accounts.filter((account) => account.type !== 'credit_card' && account.type !== 'gold'), [accounts]);
   
   const [sourceAccountId, setSourceAccountId] = useState(eligibleAccounts[0]?.id || '');
   const [targetAccountId, setTargetAccountId] = useState(eligibleAccounts[1]?.id || '');

@@ -123,7 +123,7 @@ export function ManageSubscriptionsForm({
               className="w-full bg-[rgba(255,255,255,0.03)] border border-[rgba(255,255,255,0.1)] rounded-xl py-4 px-4 text-body text-white focus:outline-none focus:border-[var(--inverse-primary)] transition-all appearance-none"
             >
               <option value="" disabled>{isEn ? "Select account..." : "Hesap seçiniz..."}</option>
-              {accounts.map(acc => (
+              {accounts.filter(acc => acc.type !== 'gold').map(acc => (
                 <option key={acc.id} value={acc.id}>{acc.name}</option>
               ))}
             </select>

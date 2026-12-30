@@ -102,7 +102,7 @@ export async function getCarryOverOptionsAction(): Promise<{ success: boolean; d
     return {
       success: true,
       data: {
-        accounts: accounts.map((acc) => {
+        accounts: accounts.filter((acc) => acc.type !== AccountType.GOLD).map((acc) => {
           const balance = parseFloat(acc.balance.toString());
           const isCard = acc.type === AccountType.CREDIT_CARD;
           const debt = isCard
@@ -233,7 +233,7 @@ export async function startNewFinancePeriodAction(data: {
     });
 
     const resetSet = new Set(validIds(data.resetAccountIds));
-    const toReset = accounts.filter((acc) => resetSet.has(acc._id.toString()));
+    const toReset = accounts.filter((acc) => resetSet.has(acc._id.toString()) && acc.type !== AccountType.GOLD);
     const stopSubs = validIds(data.stopSubscriptionIds);
     const stopPlans = validIds(data.stopInstallmentIds);
     // Only stop items that belong to this user and are running, and record exactly those.

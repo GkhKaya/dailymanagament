@@ -59,6 +59,17 @@ export function MoodJournalCard({ currentDate, isEn = false }: { currentDate?: D
   };
 
   const loading = loadedDay !== day;
+  const now = new Date();
+  const today = localDay(now);
+  const yesterday = localDay(new Date(now.getFullYear(), now.getMonth(), now.getDate() - 1));
+  const isFuture = day > today;
+  const title = day === today
+    ? (isEn ? 'How was today?' : 'Bugün nasıldın?')
+    : day === yesterday
+      ? (isEn ? 'How was yesterday?' : 'Dün nasıldın?')
+      : (isEn
+        ? `How was ${new Date(`${day}T12:00:00`).toLocaleDateString('en-GB', { day: 'numeric', month: 'long' })}?`
+        : `${new Date(`${day}T12:00:00`).toLocaleDateString('tr-TR', { day: 'numeric', month: 'long' })} nasıldı?`);
   const recentByDay = new Map((data?.recent || []).map((r) => [r.date, r.mood]));
   const last30 = Array.from({ length: 30 }, (_, i) => {
     const d = new Date(`${day}T00:00:00Z`);
@@ -74,7 +85,7 @@ export function MoodJournalCard({ currentDate, isEn = false }: { currentDate?: D
           <div className="w-7 h-7 rounded-lg bg-white/[0.04] border border-white/10 flex items-center justify-center text-[#8ec13b] shrink-0">
             <HeartPulse size={15} />
           </div>
-          <span className="text-xs font-bold tracking-wider text-white uppercase">{isEn ? 'How was today?' : 'Bugün nasıldın?'}</span>
+          <span className="text-xs font-bold tracking-wider text-white uppercase">{title}</span>
         </div>
         {saving && <Loader2 size={14} className="animate-spin text-[var(--on-surface-variant)]" />}
       </div>
@@ -86,7 +97,7 @@ export function MoodJournalCard({ currentDate, isEn = false }: { currentDate?: D
             <button
               key={value}
               type="button"
-              disabled={loading || saving}
+              disabled={loading || saving || isFuture}
               onClick={() => save(value)}
               aria-label={isEn ? en : tr}
               aria-pressed={active}
@@ -100,7 +111,11 @@ export function MoodJournalCard({ currentDate, isEn = false }: { currentDate?: D
         })}
       </div>
 
-      {selected !== null && (
+      {isFuture && (
+        <p className="text-[11px] text-[var(--on-surface-variant)]">{isEn ? 'You can check in once the day comes.' : 'Bu gün gelince işaretleyebilirsin.'}</p>
+      )}
+
+      {selected !== null && !isFuture && (
         <input
           type="text"
           value={note}

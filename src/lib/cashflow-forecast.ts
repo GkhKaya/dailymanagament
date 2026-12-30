@@ -14,7 +14,7 @@ function normalizeText(text: string): string {
     .trim();
 }
 
-export type ForecastAccountType = 'cash' | 'debit_card' | 'bank_account' | 'credit_card';
+export type ForecastAccountType = 'cash' | 'debit_card' | 'bank_account' | 'credit_card' | 'gold';
 
 export type ForecastAccount = {
   id: string;
@@ -158,7 +158,8 @@ export function recurringDates(item: RecurringFlow, start: string, end: string):
 
 // ── the forecast ──
 
-const isCash = (a: ForecastAccount) => a.type !== 'credit_card' && a.includeInTotal && (a.currency || 'TRY') === 'TRY';
+// Gold is savings, not money to pay bills with, so it never counts as cash here.
+const isCash = (a: ForecastAccount) => a.type !== 'credit_card' && a.type !== 'gold' && a.includeInTotal && (a.currency || 'TRY') === 'TRY';
 
 /**
  * Walks day by day from `start` (usually tomorrow) to `end`.

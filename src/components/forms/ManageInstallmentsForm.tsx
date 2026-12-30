@@ -40,7 +40,7 @@ export function ManageInstallmentsForm({
   const finished = vm.installments.filter(i => !i.isActive);
   const expenseCategories = categories.filter(c => c.type === 'expense');
   const cardAccounts = accounts.filter(a => a.type === 'credit_card');
-  const otherAccounts = accounts.filter(a => a.type !== 'credit_card');
+  const otherAccounts = accounts.filter(a => a.type !== 'credit_card' && a.type !== 'gold');
 
   return (
     <div className="flex flex-col gap-6">

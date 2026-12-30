@@ -25,9 +25,11 @@ const parseAmount = (text: string) => {
  * like the first-run setup, it asks for the page's starting balances, new accounts, subscriptions and debts.
  */
 export function PageSetupScreen({ data, isEn, onRefresh }: { data: FinanceDataDTO; isEn: boolean; onRefresh: () => void }) {
+  // Gold accounts follow the gram price, so there is no starting balance to type for them.
+  const moneyAccounts = data.accounts.filter((acc) => acc.type !== "gold");
   const [step, setStep] = useState<"accounts" | "extras">("accounts");
   const [values, setValues] = useState<Record<string, string>>({});
-  const [adding, setAdding] = useState(data.accounts.length === 0);
+  const [adding, setAdding] = useState(moneyAccounts.length === 0);
   const [saving, setSaving] = useState(false);
   const currency = getCurrencySymbol(isEn ? "en" : "tr", isEn);
   const pageName = data.currentPeriodName || (isEn ? "New page" : "Yeni sayfa");
@@ -51,12 +53,12 @@ export function PageSetupScreen({ data, isEn, onRefresh }: { data: FinanceDataDT
   };
 
   const saveBalances = async () => {
-    const changed = data.accounts.filter((acc) => {
+    const changed = moneyAccounts.filter((acc) => {
       const v = parseAmount(textFor(acc) || "0");
       const limitChanged = acc.type === "credit_card" && limitFor(acc) !== limitOf(acc);
       return v !== null && (v !== valueOf(acc) || limitChanged);
     });
-    if (data.accounts.some((acc) => parseAmount(textFor(acc) || "0") === null || (acc.type === "credit_card" && limitFor(acc) === null))) {
+    if (moneyAccounts.some((acc) => parseAmount(textFor(acc) || "0") === null || (acc.type === "credit_card" && limitFor(acc) === null))) {
       toast.error(isEn ? "Check the amounts." : "Tutarları kontrol et.");
       return false;
     }
@@ -121,9 +123,9 @@ export function PageSetupScreen({ data, isEn, onRefresh }: { data: FinanceDataDT
 
         {step === "accounts" && (
           <div className="flex flex-col gap-4">
-            {data.accounts.length > 0 && (
+            {moneyAccounts.length > 0 && (
               <div className="bg-white/5 p-4 rounded-3xl border border-white/10 flex flex-col gap-3">
-                {data.accounts.map((acc) => {
+                {moneyAccounts.map((acc) => {
                   const card = acc.type === "credit_card";
                   const confirming = confirmRemove === acc.id;
                   const amountField = (key: string, label: string, text: string, onText: (t: string) => void) => (
@@ -179,7 +181,7 @@ export function PageSetupScreen({ data, isEn, onRefresh }: { data: FinanceDataDT
               <div className="bg-white/5 p-5 rounded-3xl border border-white/10">
                 <div className="flex items-center justify-between mb-4">
                   <h3 className="text-base font-bold text-white">{isEn ? "New account" : "Yeni hesap"}</h3>
-                  {data.accounts.length > 0 && (
+                  {moneyAccounts.length > 0 && (
                     <button type="button" aria-label={isEn ? "Close" : "Kapat"} onClick={() => setAdding(false)} className="min-h-11 min-w-11 flex items-center justify-center rounded-full hover:bg-white/10 text-white cursor-pointer">
                       <X size={18} />
                     </button>
@@ -216,7 +218,7 @@ export function PageSetupScreen({ data, isEn, onRefresh }: { data: FinanceDataDT
           )}
           <button
             type="button"
-            disabled={saving || (step === "accounts" && data.accounts.length === 0)}
+            disabled={saving || (step === "accounts" && moneyAccounts.length === 0)}
             onClick={step === "accounts" ? next : finish}
             className="flex-1 min-h-12 rounded-xl bg-[var(--primary)] hover:bg-[var(--primary-hover)] text-black font-bold flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50"
           >

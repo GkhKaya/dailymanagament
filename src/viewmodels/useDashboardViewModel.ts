@@ -189,6 +189,9 @@ export function useDashboardViewModel() {
     setCurrentDate(next);
   };
 
+  /** Jump to a calendar day (a date picker, or "back to today"). */
+  const goToDate = (date: Date) => setCurrentDate(new Date(date));
+
   const handleAddBmr = async () => {
     if (healthData && (!healthData.hasHealthProfile || !healthData.isBmrCalculable || (healthData.currentWeight || 0) <= 0)) {
       toast.error(
@@ -235,7 +238,7 @@ export function useDashboardViewModel() {
     currentDate,
     healthData, financeData,
     isLoadingHealth, isLoadingFinance,
-    handlePrevDay, handleNextDay,
+    handlePrevDay, handleNextDay, goToDate,
     handleAddBmr,
     refreshData
   };

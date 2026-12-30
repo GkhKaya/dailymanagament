@@ -9,6 +9,8 @@ export interface IAccount extends Document {
   balance: mongoose.Types.Decimal128;
   include_in_total_balance: boolean;
   is_active: boolean;
+  /** Gold accounts only: grams held. balance is grams x the gram gold price. */
+  gold_grams?: number;
   credit_card_details?: {
     total_limit: mongoose.Types.Decimal128;
     current_debt: mongoose.Types.Decimal128;
@@ -27,6 +29,7 @@ const AccountSchema: Schema = new Schema({
   balance: { type: Schema.Types.Decimal128, required: true, default: 0 },
   include_in_total_balance: { type: Boolean, default: true },
   is_active: { type: Boolean, default: true },
+  gold_grams: { type: Number, min: 0 },
   credit_card_details: {
     total_limit: { 
       type: Schema.Types.Decimal128,

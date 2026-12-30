@@ -3,7 +3,9 @@ import { useState } from 'react';
 import { addAccountAction } from '@/actions/finance';
 
 export function useAddAccountViewModel(onSuccess: (id?: string, name?: string) => void) {
-  const [accountType, setAccountType] = useState<'bank' | 'credit' | 'cash'>('bank');
+  const [accountType, setAccountType] = useState<'bank' | 'credit' | 'cash' | 'gold'>('bank');
+  const [goldGrams, setGoldGrams] = useState('');
+  const [includeInTotal, setIncludeInTotal] = useState(true);
   const [name, setName] = useState('');
   const [balance, setBalance] = useState('');
   
@@ -23,16 +25,19 @@ export function useAddAccountViewModel(onSuccess: (id?: string, name?: string) =
 
     try {
       if (!name) throw new Error("Hesap adı zorunludur.");
-      if (accountType !== 'credit' && !balance) throw new Error("Bakiye zorunludur.");
+      if (accountType !== 'credit' && accountType !== 'gold' && !balance) throw new Error("Bakiye zorunludur.");
+      if (accountType === 'gold' && !goldGrams.trim()) throw new Error("Altın miktarını gram olarak gir.");
 
       let mappedType = accountType;
       if (accountType === 'bank') mappedType = 'bank_account' as any;
       if (accountType === 'credit') mappedType = 'credit_card' as any;
 
-      let payload: { name: string; type: string; balance: number; credit_card_details?: any } = {
+      let payload: { name: string; type: string; balance: number; credit_card_details?: any; include_in_total_balance: boolean; gold_grams?: string } = {
         name,
         type: mappedType,
-        balance: accountType === 'credit' ? 0 : parseFloat(balance),
+        balance: accountType === 'credit' || accountType === 'gold' ? 0 : parseFloat(balance),
+        include_in_total_balance: includeInTotal,
+        ...(accountType === 'gold' ? { gold_grams: goldGrams } : {}),
       };
 
       if (accountType === 'credit') {
@@ -60,6 +65,8 @@ export function useAddAccountViewModel(onSuccess: (id?: string, name?: string) =
         setCurrentDebt('');
         setStatementDay('');
         setDueDay('');
+        setGoldGrams('');
+        setIncludeInTotal(true);
         onSuccess(res.id, payload.name as string);
       } else {
         toast.error(res.error || "Hesap eklenirken bir hata oluştu.");
@@ -75,6 +82,8 @@ export function useAddAccountViewModel(onSuccess: (id?: string, name?: string) =
   return {
     accountType,
     setAccountType,
+    goldGrams, setGoldGrams,
+    includeInTotal, setIncludeInTotal,
     name, setName,
     balance, setBalance,
     limit, setLimit,

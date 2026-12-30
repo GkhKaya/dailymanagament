@@ -21,6 +21,8 @@ import { HealthDataDTO, FinanceDataDTO } from "@/models/DashboardTypes";
 import { syncSubscriptions } from "./sync";
 import { syncInstallments } from "@/lib/installment-sync";
 import { calculateBMR, calculateAge } from "@/lib/calories";
+import { getGramGoldPrice } from "@/lib/gold-price";
+import { goldValue } from "@/lib/gold-price-rules";
 
 async function getSession() {
   return await auth.api.getSession({
@@ -307,9 +309,25 @@ export async function getFinanceDataAction(): Promise<{ success: boolean; data?:
       ])
     ]);
 
+    // Gold accounts follow today's gram price. The new value is saved too, so every other screen reads the same balance.
+    const goldAccounts = (accountsRaw || []).filter((acc: any) => acc.type === 'gold' && Number(acc.gold_grams) > 0);
+    const goldQuote = goldAccounts.length > 0 ? await getGramGoldPrice() : null;
+    const goldBalances = new Map<string, number>();
+    if (goldQuote) {
+      const updates = [];
+      for (const acc of goldAccounts as any[]) {
+        const value = goldValue(Number(acc.gold_grams), goldQuote.price);
+        goldBalances.set(acc._id.toString(), value);
+        if (Math.abs(value - parseFloat(acc.balance.toString())) >= 0.01) {
+          updates.push({ updateOne: { filter: { _id: acc._id, user_id: userId }, update: { $set: { balance: mongoose.Types.Decimal128.fromString(value.toString()) } } } });
+        }
+      }
+      if (updates.length) await Account.bulkWrite(updates);
+    }
+
     let totalBalance = 0;
     const accounts = (accountsRaw || []).map((acc: any) => {
-      const bal = parseFloat(acc.balance.toString());
+      const bal = goldBalances.get(acc._id.toString()) ?? parseFloat(acc.balance.toString());
       if (acc.include_in_total_balance) {
         totalBalance += bal;
       }
@@ -319,6 +337,7 @@ export async function getFinanceDataAction(): Promise<{ success: boolean; data?:
         balance: bal,
         type: acc.type,
         include_in_total_balance: acc.include_in_total_balance,
+        ...(acc.type === 'gold' ? { gold: { grams: Number(acc.gold_grams) || 0, price: goldQuote?.price ?? null } } : {}),
         // Only credit cards carry card details. Older page resets wrote a lone current_debt onto bank and cash
         // accounts, so ignore card details on other types and read missing values as 0.
         credit_card_details: acc.type === 'credit_card' && acc.credit_card_details ? {

@@ -1,7 +1,8 @@
 "use client";
 
 import React from 'react';
-import { Wallet, CreditCard, Building2, Calendar, CreditCard as CardIcon } from 'lucide-react';
+import { Wallet, CreditCard, Building2, Calendar, CreditCard as CardIcon, Coins } from 'lucide-react';
+import { GoldGramsField, IncludeInTotalToggle } from './AccountExtras';
 import { useAddAccountViewModel } from '@/viewmodels/useAddAccountViewModel';
 import { LoadingSpinner } from '../ui/LoadingSpinner';
 import { useTranslation } from '@/hooks/useTranslation';
@@ -14,6 +15,8 @@ export function AddAccountForm({ onClose, onSuccess }: { onClose: () => void, on
 
   const {
     accountType, setAccountType,
+    goldGrams, setGoldGrams,
+    includeInTotal, setIncludeInTotal,
     name, setName,
     balance, setBalance,
     limit, setLimit,
@@ -38,7 +41,9 @@ export function AddAccountForm({ onClose, onSuccess }: { onClose: () => void, on
             onChange={(e) => setName(e.target.value)}
             placeholder={accountType === 'credit' 
               ? (isEn ? "e.g. Visa Platinum, Amex..." : "Örn: Garanti Bonus") 
-              : (isEn ? "e.g. Checking Account, Cash Wallet..." : "Örn: Garanti Maaş, Nakit Cüzdan...")}
+              : accountType === 'gold'
+                ? (isEn ? "e.g. Bank gold account" : "Örn: İş Bankası Altın")
+                : (isEn ? "e.g. Checking Account, Cash Wallet..." : "Örn: Garanti Maaş, Nakit Cüzdan...")}
             className="w-full bg-[rgba(255,255,255,0.03)] border border-[rgba(255,255,255,0.1)] rounded-2xl py-4 px-4 text-body text-white focus:outline-none focus:border-[var(--primary)] focus:bg-[rgba(255,255,255,0.05)] transition-all"
           />
         </div>
@@ -48,7 +53,7 @@ export function AddAccountForm({ onClose, onSuccess }: { onClose: () => void, on
           <label className="text-caption text-[var(--on-surface-variant)] uppercase tracking-wider">
             {isEn ? "Account Type" : "Hesap Tipi"}
           </label>
-          <div className="grid grid-cols-3 gap-2">
+          <div className="grid grid-cols-4 gap-2">
             <button 
               type="button"
               onClick={() => setAccountType('bank')}
@@ -72,6 +77,14 @@ export function AddAccountForm({ onClose, onSuccess }: { onClose: () => void, on
             >
               <Wallet size={24} />
               <span className="text-caption font-medium">{isEn ? "Cash" : "Nakit"}</span>
+            </button>
+            <button 
+              type="button"
+              onClick={() => setAccountType('gold')}
+              className={`flex flex-col items-center gap-2 py-3 rounded-xl transition-all ${accountType === 'gold' ? 'bg-[var(--primary)] text-black shadow-sm border border-[rgba(255,255,255,0.1)]' : 'bg-[rgba(255,255,255,0.03)] text-[var(--on-surface-variant)] border border-transparent hover:border-[rgba(255,255,255,0.1)] hover:bg-[rgba(255,255,255,0.06)] hover:text-white'}`}
+            >
+              <Coins size={24} />
+              <span className="text-caption font-medium">{isEn ? "Gold" : "Altın"}</span>
             </button>
           </div>
         </div>
@@ -162,6 +175,8 @@ export function AddAccountForm({ onClose, onSuccess }: { onClose: () => void, on
               </div>
             </div>
           </div>
+        ) : accountType === 'gold' ? (
+          <GoldGramsField grams={goldGrams} onChange={setGoldGrams} isEn={isEn} />
         ) : (
           /* Starting Balance */
           <div className="flex flex-col gap-2 animate-fade-in">
@@ -184,6 +199,8 @@ export function AddAccountForm({ onClose, onSuccess }: { onClose: () => void, on
             </div>
           </div>
         )}
+
+        <IncludeInTotalToggle checked={includeInTotal} onChange={setIncludeInTotal} isEn={isEn} />
       </div>
 
       <div className="mt-2 flex gap-3">

@@ -34,6 +34,7 @@ export type MoodOverview = {
 export async function saveMoodAction(input: { date: string; mood: number; note?: string }): Promise<{ success: boolean; error?: string }> {
   try {
     if (!DAY_RE.test(input.date)) return { success: false, error: "Geçersiz tarih." };
+    if (input.date > shiftDay(new Date().toISOString().slice(0, 10), 1)) return { success: false, error: "Gelecek bir gün için ruh hali girilemez." };
     const mood = Math.round(Number(input.mood));
     if (!(mood >= 1 && mood <= 5)) return { success: false, error: "Ruh hali 1 ile 5 arasında olmalı." };
     await connectDB();
