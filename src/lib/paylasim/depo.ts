@@ -12,6 +12,7 @@ export interface PaylasimIsi {
   _id: mongoose.Types.ObjectId;
   ad: string;
   hesap?: string | null; // yoksa verifinansta
+  hedef?: string; // paylaşılacak Instagram hesabının user_id'si; uyuşmazsa paylaşılmaz
   tarih: string; // YYYY-MM-DD, Türkiye saatine göre
   saat: number; // bu saatten (TR) sonra paylaşılır
   ig: {

@@ -1,5 +1,5 @@
 import { AYAR, ISLER, dosyaOku, kova, veritabani, type IgAyar, type PaylasimIsi } from './depo';
-import { PAYLASIM_SURUM, ayarHesabi, hesapSuzgeci } from './hesaplar';
+import { PAYLASIM_SURUM, ayarHesabi, hedefDogrula, hesapSuzgeci } from './hesaplar';
 import { igPaylas } from './instagram';
 
 const ARALIK_MS = 5 * 60 * 1000;
@@ -50,6 +50,7 @@ export async function paylasimTur(simdi = new Date()) {
         // ilk iki denemede kendi kapağımızı ver; son denemede kapaksız (video karesi) dene
         const kapakUrl = is.ig.kapak_anahtar && is.ig.deneme < EN_FAZLA_DENEME - 1 ? `${SITE}/api/paylasim/kapak/${is.ig.kapak_anahtar}` : undefined;
         try {
+          hedefDogrula(hesap, is.hedef, ayar.user_id);
           const { mediaId, permalink } = await igPaylas(is, ayar, await dosyaOku(is.ig.video_id), kapakUrl);
           await isler.updateOne({ _id: is._id }, { $set: { 'ig.durum': 'tamam', 'ig.media_id': mediaId, 'ig.permalink': permalink, 'ig.guncelleme': new Date() }, $unset: { 'ig.hata': '' } });
         } catch (e) {
